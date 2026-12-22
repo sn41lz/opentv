@@ -2,6 +2,12 @@ import { parseUiLocale, type UiLocale } from '../../shared/ui-preferences.ts';
 
 export type TurnLocale = Exclude<UiLocale, 'system'>;
 
+import english from './turn-summary.en-US.json' with { type: 'json' };
+import japanese from './turn-summary.ja-JP.json' with { type: 'json' };
+import korean from './turn-summary.ko-KR.json' with { type: 'json' };
+import chinese from './turn-summary.zh-CN.json' with { type: 'json' };
+
+const translations = { 'zh-CN': chinese, 'en-US': english, 'ja-JP': japanese, 'ko-KR': korean };
 const names = { 'zh-CN': 'Chinese', 'ja-JP': 'Japanese', 'ko-KR': 'Korean', 'en-US': 'English' };
 
 export function concreteLocale(value: unknown) {
@@ -19,7 +25,7 @@ export function turnLanguage(query: string, fallback: TurnLocale) {
     'Ignore the language of examples, history, tool results and source material. Use the output language consistently for replies, update_plan steps, progress, confirmations, choice card labels, errors, final summaries and newly authored content including canvas names, node titles, storyboards and descriptions.',
     'Preserve user-supplied scripts, dialogue and prompts verbatim unless explicitly asked to translate them. Keep tool names, schema keys, IDs and model names unchanged.',
   ].join(' ');
-  return { locale, instruction };
+  return { locale, instruction, copy: translations[locale] };
 }
 
 function explicitLanguage(request: string): TurnLocale {

@@ -1,9 +1,13 @@
 import { classifyAgentErrorCode } from '../../shared/agent-utils.ts';
-import copy from './turn-summary.zh-CN.json' with { type: 'json' };
-
-export const NO_FINAL_ANSWER = copy.noAnswer;
+import chinese from './turn-summary.zh-CN.json' with { type: 'json' };
 
 export class TurnSummary {
+  private copy: typeof chinese;
+
+  constructor(copy = chinese) {
+    this.copy = copy;
+  }
+
   private created = 0;
   private edges = new Set<string>();
   private connected = false;
@@ -18,7 +22,7 @@ export class TurnSummary {
     if (typeof data.error === 'string') {
       const target = typeof nodeId === 'string' ? ` (${nodeId})` : '';
       const code = classifyAgentErrorCode(data.error);
-      this.errors.add(`${tool}${target} ${copy.error}${code === 'UNKNOWN' ? '' : ` (${code})`}`);
+      this.errors.add(`${tool}${target} ${this.copy.error}${code === 'UNKNOWN' ? '' : ` (${code})`}`);
       return;
     }
     if (tool === 'batch_build_workflow') {
@@ -58,7 +62,8 @@ export class TurnSummary {
     const { resultSanitizer } = await import('./pi-tools.ts');
     const sanitize = await resultSanitizer(projectDir);
     const clean = (value: string) => sanitize(value).replace(/\s+/g, ' ').replace(/[`<>[\]]/g, '').slice(0, 300);
-    const lines = [roundLimit ? copy.limit.replace('{rounds}', String(roundLimit)) : NO_FINAL_ANSWER];
+    const { copy } = this;
+    const lines = [roundLimit ? copy.limit.replace('{rounds}', String(roundLimit)) : copy.noAnswer];
     if (this.created || this.edges.size) {
       const graph = this.connected ? copy.connected : copy.created;
       lines.push(graph.replace('{nodes}', String(this.created)).replace('{edges}', String(this.edges.size)));

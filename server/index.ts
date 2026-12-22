@@ -173,7 +173,7 @@ import {
 import { inspectionResult, observeConnection } from './connection-tracking.ts';
 import { resolveProjectCreateTracking } from './tracking-inputs.ts';
 import { injectTrackingRuntimeConfigIntoHtml } from '../shared/tracking-config.ts';
-import { injectUiPreferencesIntoHtml, parseUiPreferenceSource } from '../shared/ui-preferences.ts';
+import { injectUiPreferencesIntoHtml, parseUiLocale, parseUiPreferenceSource } from '../shared/ui-preferences.ts';
 import { lazyRemake, mountLazyRemake } from './remake/lazy.ts';
 import { lazyInteractive, mountLazyInteractive } from './interactive/lazy.ts';
 import { HttpJobs, archiveDisposition, operationFailure, type JobLimits } from './workflows/http-jobs.ts';
@@ -281,7 +281,7 @@ function readAgentInput(raw: unknown, projectId: string): SendAgentMessageInput 
   const { content, agentId, modelId, reasoning, mode, permissionMode, followUpMode, mentions, skillIds,
     selectedNodeIds, expectedRevision, explicitSettings, choiceCardResponse, canvasId, requestId } = body;
   return {
-    content, locale: body.locale, singleReference: body.singleReference, agentId, modelId, reasoning, mode, permissionMode, followUpMode, mentions,
+    content, locale: parseUiLocale(body.locale), singleReference: body.singleReference, agentId, modelId, reasoning, mode, permissionMode, followUpMode, mentions,
     ...(skillIds?.length ? { skillIds: skillIds.map(id => id.trim()) } : {}),
     selectedNodeIds, expectedRevision, explicitSettings, choiceCardResponse, canvasId, requestId,
     attachments: body.attachments?.map(asset => storedAsset(asset, projectId)),
@@ -3018,7 +3018,7 @@ export async function createServer(
     const sessionId = c.req.param('sid');
     if (!(await agentRuntime.getSession(projectId, sessionId))) return c.json({ error: 'Session not found' }, 404);
     return jobs.run(c, { kind: 'agent-compact', projectId }, async () => {
-      const session = await agentRuntime.compactSession(projectId, sessionId);
+      const session = await agentRuntime.compactSession(projectId, sessionId, parseUiLocale(c.req.query('locale')));
       if (!session) throw new Error('Session not found');
       return { session };
     });

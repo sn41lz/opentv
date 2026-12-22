@@ -4427,7 +4427,7 @@ function createAppStore(
     try {
       const expectedRevision = await prepareCanvas(projectId, payload.canvasId);
       if (!expectedRevision) return;
-      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, locale: get().locale, expectedRevision });
+      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, ...((payload.agentId ?? get().sessions[projectId]?.find(s => s.id === sessionId)?.agentId) === 'opentv-native' && { locale: get().locale }), expectedRevision });
       if (newerSession(get(), session)) return;
       set((state) => ({
         sessions: {
@@ -4497,7 +4497,7 @@ function createAppStore(
 
   compactAgentSession: async (projectId, sessionId) => {
     try {
-      const session = await api.compactAgentSession(projectId, sessionId);
+      const session = await api.compactAgentSession(projectId, sessionId, get().locale);
       if (newerSession(get(), session)) return;
       set((state) => ({
         sessions: {

@@ -215,7 +215,7 @@ export async function runPiTurn(turn: PiTurn): Promise<void> {
 
 async function executeTurn(turn: PiTurn): Promise<void> {
   const { context, deps, assistantMsg, session, cwd } = turn;
-  const progress = new TurnSummary();
+  const progress = new TurnSummary(turn.language.copy);
   const toolContext = { ...context, recordResult: progress.record.bind(progress) };
   const { signal, projectId, canvasId } = context;
   const sessionId = session.id;

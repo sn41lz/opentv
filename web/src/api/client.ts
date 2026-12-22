@@ -1180,9 +1180,9 @@ export const api = {
     );
   },
 
-  async compactAgentSession(projectId: string, sessionId: string): Promise<AgentSession> {
+  async compactAgentSession(projectId: string, sessionId: string, locale?: Locale): Promise<AgentSession> {
     const data = await requestJob<unknown>(
-      `/projects/${encodeURIComponent(projectId)}/agent/sessions/${encodeURIComponent(sessionId)}/compact`,
+      `/projects/${encodeURIComponent(projectId)}/agent/sessions/${encodeURIComponent(sessionId)}/compact${locale ? '?locale=' + encodeURIComponent(locale) : ''}`,
       { method: 'POST' },
     );
     return unwrap<AgentSession>(data, 'session');

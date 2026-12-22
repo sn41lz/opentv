@@ -225,7 +225,7 @@ test('embedded OpenDesign TV agent with loopback Link', { timeout: 45000 }, asyn
     // The first turn dynamically loads the pi SDK. Keep steady-state event
     // deadlines independent of the cold import on slower Windows runners.
     const done = next('agent:done', project.id, 25_000);
-    const response = await post('messages?wait=0', { content: 'create' });
+    const response = await post('messages?wait=0', { content: 'create', locale: 'ja-JP' });
     assert.equal(response.status, 202);
     const receipt = await response.json();
     assert.equal(receipt.sessionId, session.id);
@@ -239,6 +239,7 @@ test('embedded OpenDesign TV agent with loopback Link', { timeout: 45000 }, asyn
     assert.ok(JSON.stringify(requests[0].messages).includes(`${BRAND.displayName} Director Skill`));
     const system = requests[0].messages.filter(message => message.role === 'system');
     assert.match(JSON.stringify(system), /isUserDefault: true/);
+    assert.match(JSON.stringify(system), /use Japanese .*Likely output language: English/);
     assert.doesNotMatch(JSON.stringify(requests[0].messages), /UNTRUSTED_PROJECT_INSTRUCTION/);
     assert.ok(events.some((e) => e.type === 'agent:thinking'));
     assert.ok(events.some((e) => e.type === 'agent:delta'));

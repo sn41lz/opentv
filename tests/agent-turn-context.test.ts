@@ -135,6 +135,42 @@ test('Studio sends the selected shot, local graph and prior user request to nati
     assert.equal(messages.length, 0);
   });
 
+  await t.test('native instructions use only the current request, then UI, settings and English', async () => {
+    const session = await agentRuntime.createSession(project.id, { agentId: 'opentv-native' });
+    const url = `/api/projects/${project.id}/agent/sessions/${session.id}/messages?wait=1`;
+    for (const [query, locale, expected, confirm] of [
+      ['https://example.org/ja', undefined, 'English', 'Confirm and start'],
+      ['为雨夜设计分镜', 'en-US', 'Chinese', '确认并开始'],
+      ['Plan a shot with “保留这句台词”', 'zh-CN', 'English', 'Confirm and start'],
+      ['絵コンテを作ってください', 'ko-KR', 'Japanese', '確認して開始'],
+      ['장면을 만들어 주세요', 'ja-JP', 'Korean', '확인 후 시작'],
+      ['https://example.org/hello', 'ko-KR', 'Korean', '확인 후 시작'],
+      ['gpt-4o', 'ja-JP', 'Japanese', '確認して開始'],
+      ['请用英语回答，保留「晚安」', 'ja-JP', 'English', 'Confirm and start'],
+      ['Reply in Japanese. Plan a shot.', 'ko-KR', 'Japanese', '確認して開始'],
+    ] as const) {
+      const response = await app.request(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: query, locale }),
+      });
+      assert.equal(response.status, 200);
+      const system = messages.find(m => m.role === 'system')!.content ?? '';
+      assert.ok(system.includes('Likely output language: ' + expected), query);
+      assert.ok(system.includes(confirm));
+      assert.match(system, /update_plan steps.*canvas names, node titles, storyboards/);
+      assert.match(system, /Preserve user-supplied scripts, dialogue and prompts verbatim/);
+      assert.doesNotMatch(system, /中文原因/);
+      assert.ok(messages.at(-1)!.content?.includes(query));
+    }
+    await providers.updateUserSettings({ locale: 'ko-KR' });
+    await agentRuntime.sendMessage(project.id, session.id, { content: 'gpt-4o' });
+    assert.match(messages[0].content ?? '', /Likely output language: Korean/);
+    await agentRuntime.compactSession(project.id, session.id, 'ja-JP');
+    assert.match(messages[0].content ?? '', /Likely output language: Japanese/);
+    assert.doesNotMatch(messages[0].content ?? '', /中文上下文/);
+    await providers.updateUserSettings({ locale: 'en-US' });
+  });
+
   for (const agentId of ['opentv-native', 'codex']) {
     await t.test(agentId, async () => {
       const session = await agentRuntime.createSession(project.id, { agentId, modelId: 'default' });
