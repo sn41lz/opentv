@@ -23,9 +23,13 @@ test('workflow reasons preserve billing, authentication, policy, network and unk
 });
 
 test('pending and paid orders block the entire branch until recovery, independent failures stay runnable', () => {
-  const canvas = { id: 'c', edges: [], nodes: ['video', 'child', 'end', 'other'].map(id => ({
-    id, type: 'video', data: { status: 'error', lastJobId: id },
-  })) } as CanvasDocument;
+  const canvas: CanvasDocument = {
+    id: 'c', projectId: 'p', name: 'Recovery', createdAt: 'start', updatedAt: 'end', edges: [],
+    nodes: ['video', 'child', 'end', 'other'].map(id => ({
+      id, type: 'video', position: { x: 0, y: 0 },
+      data: { label: id, nodeType: 'video', status: 'error', lastJobId: id },
+    })),
+  };
   const failures: WorkflowFailure[] = [
     { nodeId: 'video', lastJobId: 'video', reason: 'order' },
     { nodeId: 'child', lastJobId: 'child', reason: 'skipped', sources: ['video'] },
