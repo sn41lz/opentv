@@ -46,5 +46,9 @@ for (const locale of ['zh-CN', 'en-US'] as const) test('workflow failures ' + lo
   await page.waitForSelector('.otv-recovery');
   assert.match(await page.$eval('.otv-recovery', el => el.textContent ?? ''), /\(3\)/);
   if (screenshots) await page.screenshot({ path: path.join(screenshots, 'after-' + locale + '.png') });
+  await page.click('.otv-recovery-list button');
+  await page.waitForSelector('.react-flow__node.selected[data-id="image-0"]');
+  await page.setViewport({ width: 640, height: 800 });
+  assert.ok(await page.$eval('.otv-recovery', el => el.scrollWidth <= el.clientWidth));
   await page.close();
 });

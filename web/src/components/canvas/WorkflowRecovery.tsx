@@ -1,8 +1,10 @@
+import { LazyStyle } from '../common/LazyStyle';
+import recoveryCss from './workflow-recovery.css?inline';
 import React, { useRef, useState } from 'react';
 import { Alert } from 'open-design-ui/alert';
 import { Button } from 'open-design-ui/button';
 import { useAppStore } from '@/store/useAppStore';
-import { workflowRecovery } from '@/store/workflowRecovery';
+import { workflowRecovery } from '@shared/workflow-recovery';
 import { recoveryCopy } from '@/i18n/workflow-failure';
 
 export function WorkflowRecovery() {
@@ -21,18 +23,17 @@ export function WorkflowRecovery() {
   if (!groups.size) return null;
   const disabled = busy || local.some(j => !j.finishedAt && j.cancellable) ||
     canvas.nodes.some(n => n.data.status === 'running' || n.data.status === 'queued');
-  const run = async (order?: string) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    const state = useAppStore.getState();
     try {
-      if (order) await state.recoverVideoOrder(order);
-      else if (retry.length) await state.runWorkflow({ nodeIds: retry });
+      await action();
     } finally {
       setBusy(false);
     }
   };
   return (
     <div className="otv-toast-stack otv-workflow-errors" onDoubleClick={e => e.stopPropagation()}>
+      <LazyStyle id="workflow-recovery" css={recoveryCss} />
       <Alert className="otv-toast otv-recovery" variant="error" compact closable closeLabel={copy.close}
         onClose={() => dismiss(job.id)}
         description={
@@ -44,13 +45,15 @@ export function WorkflowRecovery() {
                 cursor.current.set(reason, index + 1);
               }}>{copy[reason]} ({ids.length})</Button>
             ))}
-            {orders.size > 0 && (
-              <Button type="button" size="xs" variant="secondary" disabled={disabled}
-                onClick={() => void run(orders.values().next().value)}>{copy.query}</Button>
-            )}
+            {[...orders].map(([id, order]) => (
+              <Button key={order} type="button" size="xs" variant="secondary" disabled={disabled}
+                onClick={() => void run(() => useAppStore.getState().recoverVideoOrder(order))}>
+                {copy.query} · {canvas.nodes.find(n => n.id === id)?.data.label}
+              </Button>
+            ))}
             {retry.length > 0 && (
               <Button type="button" size="xs" variant="secondary" disabled={disabled}
-                onClick={() => void run()}>{copy.retry} ({retry.length})</Button>
+                onClick={() => void run(() => useAppStore.getState().runWorkflow({ nodeIds: retry, retryOf: job.id }))}>{copy.retry} ({retry.length})</Button>
             )}
           </span>
         }

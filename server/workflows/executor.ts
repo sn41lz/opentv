@@ -1,4 +1,4 @@
-import { failureReason, workflowFailures, workflowEdges } from './recovery.ts';
+import { checkRetry, failureReason, workflowFailures, workflowEdges } from './recovery.ts';
 import { classifyNodeStatusPatch, settledIdleStatus } from './node-status.ts';
 import { inputImageMessage, inputImageCode } from '../../shared/content-policy.ts';
 import { imageInputSnapshot, sameImageInputs } from '../../shared/rejected-image.ts';
@@ -235,6 +235,7 @@ export interface RunNodeOptions extends ExecutionOptions {
 }
 
 export interface RunWorkflowOptions extends ExecutionOptions {
+  retryOf?: string;
   canAccessProject?: ProjectAccess;
   expectedVideoSpecs?: ExpectedVideoSpecs;
   reviewedOverrides?: ReadonlyMap<string, RunChoice>;
@@ -3789,6 +3790,8 @@ export class WorkflowExecutor {
     const initialCanvas = await this.store.getCanvas(projectId, canvasId);
     // Validate the scope before any deduplication. Never expand a missing selection.
     const scope = parseWorkflowScope(options);
+    const previous = 'nodeIds' in scope && scope.retryOf
+      ? checkRetry(this.getJob(scope.retryOf), scope.nodeIds, project, initialCanvas) : undefined;
     const isAdaptation = project.tags?.includes('adaptation');
     const guarded = isGuarded(options);
     const direct = isAdaptation && initialCanvas.nodes.some(n =>
@@ -3999,7 +4002,7 @@ export class WorkflowExecutor {
     const failures: string[] = [];
     const failed = new Map<string, WorkflowFailure>();
     const completed = new Set<string>();
-    const recovery = () => workflowFailures(levels, incoming, activeWorkflowTargets, completed, failed);
+    const recovery = () => workflowFailures(levels, incoming, activeWorkflowTargets, completed, failed, previous);
     let unconfirmedVideo: VideoPendingError | undefined; // Reported after the other shots settle.
     const incoming = workflowEdges(scheduled, 'incoming');
     let executedNodes = 0;
@@ -4488,7 +4491,7 @@ export class WorkflowExecutor {
 
       let finalCanvas = await this.store.getCanvas(project.id, initialCanvas.id);
       await revision.check(async () => finalCanvas);
-      if (!failures.length && !guarded && isAdaptation && project.adaptationMeta && options.expectedRevision &&
+      if (!previous && !failures.length && !guarded && isAdaptation && project.adaptationMeta && options.expectedRevision &&
           initialCanvas.nodes.find(n => n.id === 'adapt-editor')?.data.adaptProduction?.autoRetake) {
         const check = async () => {
           await options.checkAccount?.();

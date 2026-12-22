@@ -459,12 +459,14 @@ test('workflow recovery retries a failure and its blocked descendants without re
   await assert.rejects(executor.runWorkflow(...ids, { all: true, concurrency: 1 }), /network timeout/);
   const job = executor.listJobs().find(j => j.kind === 'workflow')!;
   const canvas = await store.getCanvas(...ids);
-  const { workflowRecovery } = await import('../web/src/store/workflowRecovery.ts');
+  const { workflowRecovery } = await import('../shared/workflow-recovery.ts');
   const plan = workflowRecovery(canvas, await store.getProject(ids[0]), job.workflowFailures!);
   assert.deepEqual([...plan.groups], [['network', ['b']], ['skipped', ['c']]]);
   assert.deepEqual(plan.retry, ['b', 'c']);
+  await assert.rejects(executor.runWorkflow(...ids, { nodeIds: ['a'], retryOf: job.id }));
   providers.generateImage = generate;
-  await executor.runWorkflow(...ids, { nodeIds: plan.retry, expectedRevision: canvas.revision });
+  await executor.runWorkflow(...ids, { nodeIds: plan.retry, retryOf: job.id, expectedRevision: canvas.revision });
   assert.deepEqual(calls, ['a', 'b', 'c']);
+  await assert.rejects(executor.runWorkflow(...ids, { nodeIds: plan.retry, retryOf: job.id }));
   assert.deepEqual(workflowRecovery(await store.getCanvas(...ids), await store.getProject(ids[0]), job.workflowFailures!).retry, []);
 });
