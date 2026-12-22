@@ -141,6 +141,20 @@ export function AgentErrorNotice({ error, partialAnswer, preview }: {
   const billingHookId = tier ? 'agent_upgrade' : 'agent_topup';
   const reset = resetAt == null ? null : new Date(typeof resetAt === 'number' && resetAt < 1e12 ? resetAt * 1000 : resetAt);
   const action = tier ? copy.upgrade : copy.topUp;
+  const billingLink = (
+    <AttributedOutboundLink
+      targetKind={tier ? 'billing_plan' : 'billing_recharge'}
+      hookId={billingHookId}
+      entryId={entryId}
+      onEntryIdRotated={setEntryId}
+      area="agent_error"
+      element={billingHookId}
+      billingUrl={safeRechargeUrl(rechargeUrl ?? recharge_url)}
+      onOpenExternal={getHost().available(external) ? openRecharge : undefined}
+    >
+      {preview ? directorFunding.topUp : action}
+    </AttributedOutboundLink>
+  );
   return (
     <div role="alert">
       {preview && <strong className="otv-recovery-title">{directorFunding.title}</strong>}
@@ -148,25 +162,14 @@ export function AgentErrorNotice({ error, partialAnswer, preview }: {
       {reset && Number.isFinite(reset.getTime()) && (
         <div>{copy.reset}{reset.toLocaleString(locale)}</div>
       )}
-      <div className="otv-recovery-actions">
-        <AttributedOutboundLink
-          targetKind={tier ? 'billing_plan' : 'billing_recharge'}
-          hookId={billingHookId}
-          entryId={entryId}
-          onEntryIdRotated={setEntryId}
-          area="agent_error"
-          element={billingHookId}
-          billingUrl={safeRechargeUrl(rechargeUrl ?? recharge_url)}
-          onOpenExternal={getHost().available(external) ? openRecharge : undefined}
-        >
-          {preview ? directorFunding.topUp : action}
-        </AttributedOutboundLink>
-        {preview && <>
+      {preview ? (
+        <div className="otv-recovery-actions">
+          {billingLink}
           <Button size="sm" type="button" variant="secondary" onClick={() => openSettings('providers')}>{directorFunding.key}</Button>
           <Button size="sm" type="button" variant="secondary" onClick={preview.local}>{directorFunding.local}</Button>
           <Button size="sm" type="button" disabled={preview.disabled} onClick={preview.resume}>{directorFunding.resume}</Button>
-        </>}
-      </div>
+        </div>
+      ) : billingLink}
     </div>
   );
 }
