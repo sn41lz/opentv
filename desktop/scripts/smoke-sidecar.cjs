@@ -33,6 +33,9 @@ async function checkServer(check, limits, expectedVersion) {
     const response = await fetch(server.url + '/api/health', { headers, signal: AbortSignal.timeout(5000) });
     const health = await response.json();
     if (!response.ok || health.ok !== true) throw new Error('Sidecar health check failed');
+    const sculta = await fetch(server.url + '/api/3d/sculta/status', { headers, signal: AbortSignal.timeout(15000) });
+    strictEqual(sculta.status, 200);
+    strictEqual((await sculta.json()).mode, 'bundled');
     const tracking = await fetch(server.url + '/api/tracking/config', { headers, signal: AbortSignal.timeout(5000) });
     strictEqual(tracking.status, 200);
     const config = await tracking.json();
@@ -170,6 +173,7 @@ function smoke(executable, resources) {
         cwd: home,
         env: {
           PATH: '', HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home,
+          OPENTV_SCULTA_DIR: join(sidecar, 'sculta'),
           LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH, SystemRoot: process.env.SystemRoot,
           ELECTRON_RUN_AS_NODE: '1', OPENTV_TELEMETRY: '0', DO_NOT_TRACK: '1', OPENTV_DESKTOP_APP: '1',
         },

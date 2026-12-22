@@ -64,6 +64,13 @@ export const zh = {
     restart: '重新开始登录',
   },
   modelAdvice: modelAdviceCopy['zh-CN'],
+  scultaSetup: {
+    ready: '可离线建模',
+    files: '建模文件缺失或损坏。请修复桌面应用安装后重试。',
+    blocked: '建模工具被阻止运行。请检查文件权限和安全软件的拦截记录后重试。',
+    version: '建模工具版本不兼容。请重新安装桌面应用后重试。',
+    runtime: '建模工具无法启动。请检查安全软件并修复桌面应用安装后重试。',
+  },
   invalidScultaOutput: (format: string) => `生成的 ${format} 文件格式无效，未保存。请检查建模工具版本后重试。`,
   emptyScultaOutput: (format: string) => `生成的 ${format} 文件为空，未保存。请检查模型后重试。`,
   videoReferences: {

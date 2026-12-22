@@ -1041,24 +1041,7 @@ export interface AppEvent {
   timestamp: string;
 }
 
-export interface ScultaStatus {
-  available: boolean;
-  mode: 'native' | 'npx' | 'missing';
-  binaryPath?: string;
-  version?: string;
-  npxAvailable: boolean;
-  hint?: string;
-}
-
-export interface ScultaPreset {
-  id: string;
-  name: string;
-  nameEn: string;
-  category: 'scene' | 'prop' | 'architecture';
-  description: string;
-  unit?: 'm' | 'mm';
-  code: string;
-}
+export type { ScultaStatus, ScultaPreset } from './sculta.ts';
 
 export interface ScultaBuildResult {
   glbAsset: AssetItem;

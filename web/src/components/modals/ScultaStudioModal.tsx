@@ -113,8 +113,6 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
   }, [project, projectAssets]);
 
   const t = useI18n();
-
-  // Fetch Sculta status + presets + project assets on open
   useEffect(() => {
     let cancelled = false;
 
@@ -198,6 +196,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
         drawBlueprint,
         canvasId: activeCanvasId ?? undefined,
       });
+      if (status?.issue) setStatus({ available: true, mode: 'bundled', npxAvailable: false });
       setLastResult(result);
       setActiveGlbPath(result.glbAsset.relativePath);
       await refreshProjectAssets(project.id);
@@ -427,7 +426,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 {status && (
                   <span
                     className={`otv-badge ${
-                      status.mode === 'native'
+                      status.mode === 'native' || status.mode === 'bundled'
                         ? 'otv-badge-success'
                         : status.mode === 'npx'
                           ? 'otv-badge-cyan'
@@ -436,7 +435,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   >
                     <RiCpuLine size={11} />
                     <span>
-                      {status.mode === 'native'
+                      {status.mode === 'bundled' ? t.scultaSetup.ready : status.mode === 'native'
                         ? (isZh ? '建模工具已就绪' : 'Ready')
                         : status.mode === 'npx'
                           ? (isZh ? '首次使用可能下载建模工具' : 'May download modeling tools on first use')
@@ -520,10 +519,11 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 }}
               >
                 <span>{isZh ? '短剧 / 漫剧一键 3D 预设' : '1-Click 3D Scene Presets'}</span>
-                {status?.mode === 'missing' && (
+                {status?.mode === 'missing' && !status.issue && (
                   <details><summary>{isZh ? '安装说明' : 'Setup instructions'}</summary>{status.hint}</details>
                 )}
               </div>
+              {status?.mode === 'missing' && status.issue && <div role="alert">{t.scultaSetup[status.issue]}</div>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--od-space-6)' }}>
                 {presets.map((preset) => {
                   const active = selectedPresetId === preset.id;
@@ -648,7 +648,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   type="button"
                   variant="primary"
                   size="md"
-                  disabled={building || !project || status?.mode === 'missing'}
+                  disabled={building || !project || (status?.mode === 'missing' && !status.issue)}
                   icon={
                     building ? (
                       <RiLoader4Line ref={animateSpinner} size={14} className="otv-spin" aria-hidden="true" />

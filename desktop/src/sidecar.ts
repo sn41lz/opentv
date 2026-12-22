@@ -308,6 +308,7 @@ export class DesktopSidecarManager {
       OPENTV_DESKTOP_APP: '1',
       OPENTV_SAFE_STORAGE: this.storage ? '1' : undefined,
       OPENTV_DESKTOP_PACKAGED: this.packaged ? '1' : '0',
+      OPENTV_SCULTA_DIR: this.packaged ? path.join(this.appRoot, 'sculta') : undefined,
       ...(desktopAppPath ? { OPENTV_DESKTOP_APP_PATH: desktopAppPath } : {}),
       OPENTV_WRITE_RUNTIME_STATE: '1',
       OPENTV_PARENT_PID: String(process.pid),

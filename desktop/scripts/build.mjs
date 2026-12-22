@@ -1,3 +1,4 @@
+import { stageSculta } from './sculta.mjs';
 import { stageSkills } from '../../scripts/skill-distribution.ts';
 import { stageMacLocalizations } from './mac-localizations.mjs';
 import { resourceDeliveryOrigin } from '@powerformer/prism-client/contract';
@@ -223,7 +224,7 @@ await chmod(target, 0o755);
 
 await stageMacLocalizations();
 if (process.platform === 'win32') buildWindowsTools('.stage');
-await writeFile('.stage/THIRD_PARTY_LICENSES', generateLicenses(process.cwd()));
+await writeFile('.stage/THIRD_PARTY_LICENSES', generateLicenses(process.cwd()) + await stageSculta('.stage'));
 
 const ids = await collectSymbols(['dist', '.stage', '../web/dist'], 'symbols');
 await writeFile('dist/debug-ids.json', JSON.stringify(ids));
