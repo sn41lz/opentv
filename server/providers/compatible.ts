@@ -79,7 +79,7 @@ type CatalogRequest = {
 };
 const retryDelays = [5000, 10_000, 20_000, 40_000, 80_000];
 
-type CatalogResponse = { status: number; ok: boolean; data?: Array<{ id?: string }> };
+type CatalogResponse = { data?: Array<{ id?: string }> };
 type CatalogFlight = { waiters: number; request: Promise<CatalogResponse>; controller: AbortController; previewOnly: boolean; manual: boolean };
 const pending = new Map<string, CatalogFlight>();
 const failures = new Map<string, { count: number; retryAt: number }>();
@@ -118,6 +118,13 @@ function readCatalog(key: string, opts: CatalogRequest): CatalogFlight | undefin
     requestCompatibleApi({ ...opts, signal }, opts.videoCatalog ? '/videos/models' : '/models')).then(async res => {
     if (!res.ok) {
       if (opts.videoCatalog) await res.body?.cancel();
+      else if (opts.preview) {
+        const body = await readErrorBody(res) as { error?: { code?: unknown } } | undefined;
+        const code = body?.error?.code;
+        if (code === 'model_not_found' || code === 'insufficient_quota' || code === 'insufficient_balance') {
+          throw new Error(code);
+        }
+      }
       throw new Error(`Catalog HTTP ${res.status}`);
     }
     const json = opts.videoCatalog
@@ -126,7 +133,7 @@ function readCatalog(key: string, opts: CatalogRequest): CatalogFlight | undefin
     const data = direct && Array.isArray(json) ? syncModelRows(json) : Array.isArray(json?.data) ? json.data : undefined;
     controller.signal.throwIfAborted();
     success = !!data;
-    return { status: res.status, ok: res.ok, data };
+    return { data };
   }).finally(() => {
     // A configuration save may already have replaced this request.
     if (pending.get(key) !== flight) return;
@@ -149,7 +156,7 @@ async function catalogResponse(opts: CatalogRequest): Promise<CatalogResponse> {
   signal?.throwIfAborted();
   const key = catalogKey(opts);
   const flight = readCatalog(key, opts);
-  if (!flight) return { status: 0, ok: false };
+  if (!flight) return {};
   flight.waiters++;
   if (!signal) return flight.request;
   const cancelled = Promise.withResolvers<never>();
@@ -184,11 +191,11 @@ export async function testCompatibleConnection(opts: CatalogRequest): Promise<Pr
         latencyMs: Date.now() - startedAt,
       };
     }
-    const count = res.data?.length;
+    const count = res.data.length;
     return {
       ok: true,
-      message: count !== undefined ? `Connected (${count} models listed)` : 'Connected to OpenAI-compatible endpoint',
-      ...(count !== undefined ? { modelCount: count } : {}),
+      message: `Connected (${count} models listed)`,
+      modelCount: count,
       latencyMs: Date.now() - startedAt,
     };
   } catch (error) {
@@ -386,8 +393,8 @@ export async function generateCompatibleText(opts: CompatibleTextOptions, reques
   currentGeneration()?.textResponse(response.status);
   if (!response.ok) {
     if (opts.httpError) throw opts.httpError(response.status, await readErrorBody(response));
-    const errText = await response.text().catch(() => '');
-    throw new Error(`Compatible chat failed (HTTP ${response.status}): ${errText.slice(0, 400)}`);
+    const detail = compatibleErrorDetail(await readErrorBody(response), opts.apiKey);
+    throw new Error(`Compatible chat failed (HTTP ${response.status}): ${detail}`);
   }
 
   if (!useStream) {

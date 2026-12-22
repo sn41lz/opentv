@@ -39,3 +39,18 @@ test('BYOK tests and previews read metadata only and never echo upstream errors'
   t.mock.method(globalThis, 'fetch', async () => new Response('<html>sign in</html>'));
   assert.equal((await service.testProvider('openai-compatible')).ok, false);
 });
+
+test('compatible probes retain only recognized error codes, even if the provider echoes private values', async t => {
+  const { testCompatibleConnection, generateCompatibleText } = await import('../server/providers/compatible.ts');
+  const baseUrl = 'https://relay.invalid/v1';
+  const apiKey = 'fixture-private';
+  let code = 'model_not_found';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: { code, message: apiKey } }, { status: 400 }));
+  for (code of ['model_not_found', 'insufficient_quota', 'insufficient_balance', 'untrusted']) {
+    const result = await testCompatibleConnection({ baseUrl, apiKey });
+    assert.equal(result.message, code === 'untrusted' ? 'Catalog HTTP 400' : code);
+  }
+  code = 'model_not_found';
+  await assert.rejects(generateCompatibleText({ baseUrl, apiKey, model: 'fixture-model', messages: [] }),
+    (error: Error) => error.message.includes(code) && !error.message.includes(apiKey));
+});

@@ -1,3 +1,4 @@
+import { byok } from '../i18n/byok.ts';
 import { localizeWorkflowSummary } from '../i18n/workflow-failure.ts';
 import { localImageMessage } from '../i18n/local-image.ts';
 import { extractRequiredCredits, localH3WeightMessage, requiredCreditsLabel } from '../../../shared/media-limit.ts';
@@ -239,6 +240,8 @@ export function formatUserError(
   }
 
   const byokProvider = detectByokProvider(raw);
+  if (byokProvider && /model[_ ]not[_ ]found|model.{0,100}does not exist|unknown model/i.test(raw)) return byok[locale].missing;
+  if (byokProvider && /HTTP 403\b/.test(raw) && !/tier[_ ]limit|plan[_ ]required|not[_ ]entitled/i.test(raw)) return byok[locale].denied;
 
   // 0. Provider configuration / connection test requirements (before generic BYOK / HTTP rules)
   if (/api\s*key\s+is\s+(required|missing|not\s+configured)/i.test(raw)) {

@@ -1353,7 +1353,7 @@ export class ProviderService {
     } catch (error) {
       return buildProviderConnectionFailure(error, {
         providerKind: provider.kind,
-        baseUrl: input.baseUrl?.trim() || provider.baseUrl,
+        baseUrl: provider.kind === 'fal' ? falCatalogUrl(input.baseUrl?.trim() ?? provider.baseUrl) : input.baseUrl?.trim() || provider.baseUrl,
         apiKey: (input.apiKey ?? provider.apiKey)?.trim(),
         latencyMs: Date.now() - started,
       });
