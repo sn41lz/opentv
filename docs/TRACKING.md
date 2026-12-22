@@ -186,7 +186,7 @@ OpenDesign 账号请求仅对正式 API 和 Link 两个精确 HTTPS origin 发�
 | `model_picker` | `upgrade_cta` | `core` | `hook_id: 'model_picker_upgrade'`、`entry_id`、`option_value`（模态）、`work_id` | 模型选择面板内多模态升级引导可见 |
 | `agent_panel` | `panel` / `empty_state` / `session_drawer` / `agent_picker` / `settings_popover` | `core` / `navigation` | `option_value`（`sidebar \| floating`）、`work_id` | 右侧导演助手面板、空态示例卡、历史会话抽屉、模型选择器或设置浮层曝光 |
 | `agent_card` | `choice_card` / `approval_card` | `core` | `work_id`、`chat_id`、`turn_id`（选择卡）或 `option_value`（审批类型） | Agent 返回结构化选择卡或危险操作审批卡 |
-| `agent_error` | `paywall_cta` / `signin_cta` | `core` | `hook_id`（`agent_topup \| agent_upgrade \| agent_auth_signin`）、`entry_id`、`work_id` | Agent 面板出现余额不足 / 套餐受限 / 未登录引导卡 |
+| `agent_error` | `paywall_cta` / `signin_cta` | `core` | `hook_id`（`agent_topup \| agent_upgrade \| agent_auth_signin`）、`entry_id`、`work_id` | Agent 面板出现余额不足 / 套餐受限 / 未登录引导卡。余额不足曝光用 option_value 区分发送前拦截（preflight）和执行时余额错误（server_402），前者不产生 turn_finished |
 | `billing_toast` | `paywall_cta` | `core` | `hook_id`（`toast_billing_topup \| toast_billing_upgrade`）、`entry_id`、`work_id` | 全局计费告警 Toast 出现升级/充值 CTA |
 | `session_expired_bar` | `banner` | `core` | `hook_id: 'session_expired_401'`、`entry_id`、`work_id` | 顶部全局会话过期恢复横幅可见 |
 

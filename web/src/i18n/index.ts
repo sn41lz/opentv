@@ -36,7 +36,16 @@ const koNavigation = {
 } satisfies Partial<Record<keyof typeof en.app, string>>;
 
 export const navigationOverrides = { 'ja-JP': jaNavigation, 'ko-KR': koNavigation };
-const ja = { ...en, skillCatalog: { overwrite: '上書きして更新', warning: '現在のフォルダをバックアップしてから、すべてのファイルを置き換えます。使用中のローカル変更は失われます。', keep: 'ローカル版を保持', backup: 'バックアップの保存先', local: 'チャットでは編集内容を含むローカル版を使用します。以下はカタログ版です。', community: 'コミュニティ投稿', install: 'インストール', offline: 'OpenTV に同梱されています。オフラインでも確認・インストールできます。', preserved: '新しいバージョンがあります。ローカルの変更は保持されています。', available: '更新があります' }, fileTranscription: transcriptionJa,
+const ja = { ...en,
+  directorFunding: {
+    title: '残高不足',
+    hint: '下書きを保持しました。チャージ後に「続ける」を押して送信してください。',
+    topUp: 'チャージ',
+    key: '自分の API キーを使う',
+    local: 'ローカルエージェントを使う',
+    resume: '続ける',
+  },
+  skillCatalog: { overwrite: '上書きして更新', warning: '現在のフォルダをバックアップしてから、すべてのファイルを置き換えます。使用中のローカル変更は失われます。', keep: 'ローカル版を保持', backup: 'バックアップの保存先', local: 'チャットでは編集内容を含むローカル版を使用します。以下はカタログ版です。', community: 'コミュニティ投稿', install: 'インストール', offline: 'OpenTV に同梱されています。オフラインでも確認・インストールできます。', preserved: '新しいバージョンがあります。ローカルの変更は保持されています。', available: '更新があります' }, fileTranscription: transcriptionJa,
   videoUpscale: {
     checkOutput: '高画質化した動画を保存しました。サイズまたは長さが想定と異なるため、仕上がりを確認してください。',
     url: '元の動画の HTTPS URL', source: '元の動画 1 本（元の音声を含む）',
@@ -97,7 +106,16 @@ const ja = { ...en, skillCatalog: { overwrite: '上書きして更新', warning:
   nativeAudioSilent: 'このモデルでは無音の動画のみ生成されます',
   ...jaNavigation,
 } };
-const ko = { ...en, skillCatalog: { overwrite: '덮어쓰고 업데이트', warning: '현재 폴더를 먼저 백업한 후 모든 파일을 교체합니다. 사용 중인 버전의 로컬 변경 사항은 사라집니다.', keep: '로컬 버전 유지', backup: '백업 저장 위치', local: '채팅에는 수정한 로컬 버전이 사용됩니다. 아래는 카탈로그 버전입니다.', community: '커뮤니티 기여', install: '설치', offline: 'OpenTV에 포함되어 오프라인에서도 확인하고 설치할 수 있습니다.', preserved: '새 버전이 있습니다. 로컬 변경 사항을 유지했습니다.', available: '업데이트 가능' }, fileTranscription: transcriptionKo,
+const ko = { ...en,
+  directorFunding: {
+    title: '잔액 부족',
+    hint: '초안을 보관했습니다. 충전 후 계속을 눌러 전송하세요.',
+    topUp: '충전',
+    key: '내 API 키 사용',
+    local: '로컬 에이전트 사용',
+    resume: '계속',
+  },
+  skillCatalog: { overwrite: '덮어쓰고 업데이트', warning: '현재 폴더를 먼저 백업한 후 모든 파일을 교체합니다. 사용 중인 버전의 로컬 변경 사항은 사라집니다.', keep: '로컬 버전 유지', backup: '백업 저장 위치', local: '채팅에는 수정한 로컬 버전이 사용됩니다. 아래는 카탈로그 버전입니다.', community: '커뮤니티 기여', install: '설치', offline: 'OpenTV에 포함되어 오프라인에서도 확인하고 설치할 수 있습니다.', preserved: '새 버전이 있습니다. 로컬 변경 사항을 유지했습니다.', available: '업데이트 가능' }, fileTranscription: transcriptionKo,
   videoUpscale: {
     checkOutput: '업스케일링한 동영상을 저장했습니다. 크기 또는 길이가 예상과 다르므로 결과를 확인하세요.',
     url: '원본 동영상 HTTPS 링크', source: '원본 동영상 1개(원음 포함)',

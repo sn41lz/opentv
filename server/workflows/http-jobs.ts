@@ -13,7 +13,7 @@ import { pipeline } from 'node:stream/promises';
 import type { Context } from 'hono';
 import { AgentImportError } from '../agents/turn-policy.ts';
 import { AgentTurnError } from '../agents/turn-error.ts';
-import { AgentTurnNotSavedError, SessionCanvasMismatchError, SessionProviderMismatchError, StaleAgentSelectionError, TurnInProgressError } from '../agents/runtime.ts';
+import { DirectorShortfallError, AgentTurnNotSavedError, SessionCanvasMismatchError, SessionProviderMismatchError, StaleAgentSelectionError, TurnInProgressError } from '../agents/runtime.ts';
 import { AgentSettingsConflict } from '../agents/turn-decisions.ts';
 import { MissingArchiveAssetsError } from '../projects/archive.ts';
 import { CanvasRevisionConflictError } from '../projects/store.ts';
@@ -36,6 +36,7 @@ export function operationFailure(error: unknown): ({ status: 400 | 401 | 402 | 4
     };
   }
   if (error instanceof VideoRecoveryAccessError) return { status: error.status, code: 'video_recovery_access' };
+  if (error instanceof DirectorShortfallError) return { status: 409, code: 'director_insufficient_balance' };
   if (error instanceof AgentTurnNotSavedError) return { status: 409, code: 'agent_turn_not_saved' };
   if (error instanceof AgentSettingsConflict) return { status: 409, code: 'agent_settings_conflict' };
   if (error instanceof StaleAgentSelectionError) return { status: 409, code: 'stale_agent_selection' };

@@ -2922,7 +2922,7 @@ export async function createServer(
     const body = readAgentInput(await c.req.json(), c.req.param('id'));
     if (!body) return c.json({ error: 'Invalid agent request.' }, 400);
     const result = await agentRuntime.startTurn(projectId, sessionId, {
-      ...body,
+      ...body, fundingPreview: { scope: c.req.header('X-OpenTV-Account-Scope') },
       ...turnTelemetry(c.req.raw),
     });
     return c.json(result);

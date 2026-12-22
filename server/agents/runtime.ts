@@ -6,7 +6,7 @@ import { currentTextTarget, describeTextTarget, type TextRoute } from './text-ta
 import { hasTextHistory, type CreateSessionInput, type UpdateAgentSessionPatch } from '../../shared/agent-session-utils.ts';
 import { activeCharge, chargeDetail, chargeScope, chargeSnapshot, withOriginalSettings, type ChargeSnapshot } from './charge.ts';
 import { agentModelRequest, agentProviderModelId } from '../../shared/agent-model-id.ts';
-import { AgentImportError, importTurnFiles, requestedVideoVersions, requiresConfirmation, turnAuthorization, workflowPreflight } from './turn-policy.ts';
+import { SessionCanvasMismatchError, AgentImportError, importTurnFiles, requestedVideoVersions, requiresConfirmation, turnAuthorization, workflowPreflight } from './turn-policy.ts';
 import { actionBlockMessage, generationLabel, mayUseCredits } from '../../shared/agent-action.ts';
 import { assertValidMediaInputs } from '../media/validate-media.ts';
 import type { OpenTvAgentTool } from './pi-contract.ts';
@@ -171,22 +171,7 @@ function checkSessionProvider(session: AgentSession, input: SendAgentMessageInpu
   throw new SessionProviderMismatchError();
 }
 
-export class SessionCanvasMismatchError extends Error {
-  readonly code = 'session_canvas_mismatch';
-  readonly sessionId: string;
-  readonly sessionCanvasId: string;
-  readonly requestedCanvasId: string;
-
-  constructor(sessionId: string, sessionCanvasId: string, requestedCanvasId: string) {
-    super(
-      `Agent session ${sessionId} is bound to canvas ${sessionCanvasId} and cannot run against canvas ${requestedCanvasId}`,
-    );
-    this.name = 'SessionCanvasMismatchError';
-    this.sessionId = sessionId;
-    this.sessionCanvasId = sessionCanvasId;
-    this.requestedCanvasId = requestedCanvasId;
-  }
-}
+export { SessionCanvasMismatchError } from './turn-policy.ts';
 
 const DEFAULT_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -208,6 +193,7 @@ export interface AgentRuntimeDeps {
 
 export class StaleAgentSelectionError extends Error {}
 export class AgentTurnNotSavedError extends Error {}
+export class DirectorShortfallError extends AgentTurnNotSavedError {}
 
 type TurnReporter = (result: {
   executionTurnId: string;
@@ -237,6 +223,7 @@ interface QueuedTurnTelemetry {
 }
 
 export interface SendAgentMessageInput {
+  fundingPreview?: { scope?: string };
   singleReference?: string;
   onTurnFinished?: TurnReporter;
   trackingContext?: RequestTrackingContext;
@@ -4702,6 +4689,13 @@ ${choiceHint}
     }
     if (resolved.textModelOverride) {
       checkSessionProvider(session, { ...input, modelId: resolved.textModelOverride });
+    }
+    if (native && !session.textOnly && !existingRun && !queueId && input.fundingPreview) {
+      const { directorShortfall } = await import('./director-funding.ts');
+      if (await directorShortfall(this.providers, resolved.textModelOverride || session.modelId, pi, input.fundingPreview.scope)
+          && generation === this.accountGeneration) {
+        throw new DirectorShortfallError('Insufficient balance.');
+      }
     }
     if (switchedModel) session.modelId = switchedModel;
     const oneShot = session.agentId === 'hermes' || session.agentId === 'dsh';

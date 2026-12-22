@@ -800,7 +800,7 @@ export interface AppState extends ConfirmationState {
   allLocalAgents: LocalAgentInfo[];
   customAgents: LocalAgentInfo[];
   sessions: Record<string, AgentSession[]>;
-  rejectedTurns: Record<string, AgentTurnInput>;
+  rejectedTurns: Record<string, AgentTurnInput & { shortfall?: boolean }>;
   activeSessionId: Record<string, string>;
   agentTasks: AgentTaskSummary[];
   focusNodeId: string | null;

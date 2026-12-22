@@ -107,6 +107,14 @@ export const en = {
   },
   desktopControls: { projects: 'Open projects', model: 'Model name', script: 'Model script' },
   transcriptionUnavailable: 'Speech recognition unavailable. Set OPENTV_VOICE_WHISPER_URL and restart, or use text input.',
+  directorFunding: {
+    title: 'Insufficient balance',
+    hint: 'Your draft is saved. After topping up, click Continue to send it.',
+    topUp: 'Top up',
+    key: 'Use my API key',
+    local: 'Use a local agent',
+    resume: 'Continue',
+  },
   agentFeedback: {
     dshEmpty: 'DSH returned no response and completed no tools. Try again.',
     dshPartial: 'The DSH response is incomplete.',
