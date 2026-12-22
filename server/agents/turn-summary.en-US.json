@@ -26,5 +26,8 @@
   "truncated": "Output limit reached. Send “continue” to finish building the workflow.",
   "empty": "There is no conversation history for this agent and canvas.",
   "compact": "Conversation summary",
-  "stopped": "Generation stopped"
+  "stopped": "Generation stopped",
+  "separator": ", ",
+  "reason": "{english}",
+  "tts": "{english} Choose an available TTS model."
 }

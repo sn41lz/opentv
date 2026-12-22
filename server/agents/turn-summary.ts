@@ -52,7 +52,11 @@ export class TurnSummary {
       for (const node of data.blockedNodes) {
         if (typeof node?.nodeId === 'string' && typeof node.reason === 'string') {
           const label = typeof node.label === 'string' && node.label !== node.nodeId ? node.label : '';
-          this.blocked.set(node.nodeId, label ? `（${label}）${node.reason}` : node.reason);
+          // Media catalog diagnostics can append a Chinese translation to the English sentence.
+          const english = node.reason.split(/(?<=\.)\s+(?=\p{Script=Han})/u, 1)[0];
+          const template = node.modality === 'audio' && /\bTTS\b/.test(english) ? this.copy.tts : this.copy.reason;
+          const reason = template.replace(/\{(english|detail)\}/, (_, key) => key === 'english' ? english : node.reason);
+          this.blocked.set(node.nodeId, label ? `(${label}) ${reason}` : reason);
         }
       }
     }
@@ -68,7 +72,7 @@ export class TurnSummary {
       const graph = this.connected ? copy.connected : copy.created;
       lines.push(graph.replace('{nodes}', String(this.created)).replace('{edges}', String(this.edges.size)));
     }
-    if (this.updated.size) lines.push(copy.updated + [...this.updated].map(clean).join('、'));
+    if (this.updated.size) lines.push(copy.updated + [...this.updated].map(clean).join(copy.separator));
     if (this.blocked.size) {
       lines.push(copy.blocked);
       for (const [id, reason] of this.blocked) lines.push(`- \`${clean(id)}\` ${clean(reason)}`);

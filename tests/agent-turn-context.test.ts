@@ -140,6 +140,8 @@ test('Studio sends the selected shot, local graph and prior user request to nati
     const url = `/api/projects/${project.id}/agent/sessions/${session.id}/messages?wait=1`;
     for (const [query, locale, expected, confirm] of [
       ['https://example.org/ja', undefined, 'English', 'Confirm and start'],
+      ['A rainy evening with neon lights', 'zh-CN', 'English', 'Confirm and start'],
+      ['Keep this dialogue: 这是台词', 'ko-KR', 'English', 'Confirm and start'],
       ['为雨夜设计分镜', 'en-US', 'Chinese', '确认并开始'],
       ['Plan a shot with “保留这句台词”', 'zh-CN', 'English', 'Confirm and start'],
       ['絵コンテを作ってください', 'ko-KR', 'Japanese', '確認して開始'],

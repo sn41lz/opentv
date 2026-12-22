@@ -26,5 +26,8 @@
   "truncated": "输出达到模型单次长度上限被截断，请回复「继续」以接着完成工作流搭建。",
   "empty": "当前 Agent 与画布暂无可用的历史上下文。",
   "compact": "上下文已压缩（保留关键设定与最近对话）：",
-  "stopped": "已手动停止当前生成"
+  "stopped": "已手动停止当前生成",
+  "separator": "、",
+  "reason": "{detail}",
+  "tts": "{detail}"
 }

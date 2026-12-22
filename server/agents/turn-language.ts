@@ -1,11 +1,10 @@
 import { parseUiLocale, type UiLocale } from '../../shared/ui-preferences.ts';
-
-export type TurnLocale = Exclude<UiLocale, 'system'>;
-
 import english from './turn-summary.en-US.json' with { type: 'json' };
 import japanese from './turn-summary.ja-JP.json' with { type: 'json' };
 import korean from './turn-summary.ko-KR.json' with { type: 'json' };
 import chinese from './turn-summary.zh-CN.json' with { type: 'json' };
+
+export type TurnLocale = Exclude<UiLocale, 'system'>;
 
 const translations = { 'zh-CN': chinese, 'en-US': english, 'ja-JP': japanese, 'ko-KR': korean };
 const names = { 'zh-CN': 'Chinese', 'ja-JP': 'Japanese', 'ko-KR': 'Korean', 'en-US': 'English' };
@@ -16,8 +15,8 @@ export function concreteLocale(value: unknown) {
 }
 
 export function turnLanguage(query: string, fallback: TurnLocale) {
-  const text = query.replace(/https?:\/\/\S+|```[\s\S]*?```|`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|@\S+/gu, ' ');
-  const requested = text.match(/(?:reply|respond|answer|write|summarize|use)\s+(?:in\s+)?(english|chinese|japanese|korean)\b|(?:用|以|使用)(英语|英文|中文|汉语|日语|日文|韩语|韩文)|(?:英語|日本語|中国語|韓国語)で|(?:영어|한국어|중국어|일본어)로/iu)?.[0];
+  const text = query.replace(/https?:\/\/\S+|```[\s\S]*?```|`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』|^\s*>[^\n]*|@[^\s，。]+/gmu, ' ');
+  const requested = text.match(/\b(?:in|use|reply|answer|respond|write|summarize)\s+(?:simplified |traditional )?(?:english|chinese|japanese|korean)\b|(?:用|以|使用)\s*(?:英语|英文|中文|汉语|日语|日文|韩语|韩文)|(?:英語|日本語|中国語|韓国語)で|(?:영어|한국어|중국어|일본어)로/iu)?.[0];
   const locale = requested ? explicitLanguage(requested) : detectLanguage(text, fallback);
   const instruction = [
     'Output language: honor an explicit language request first, otherwise follow the language of the current user_query alone.',
@@ -36,9 +35,10 @@ function explicitLanguage(request: string): TurnLocale {
 }
 
 function detectLanguage(text: string, fallback: TurnLocale): TurnLocale {
-  if (/\p{Script=Hangul}/u.test(text)) return 'ko-KR';
-  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return 'ja-JP';
-  if (/\p{Script=Han}/u.test(text)) return 'zh-CN';
-  if (/\b(?:create|build|make|generate|please|plan|show|help|write|continue|summarize|explain|what|how|can|give|draw|describe|design|list|edit|add|run|translate)\b/i.test(text)) return 'en-US';
+  const request = text.split(/(?:script|dialogue|prompt|剧本|台词|提示词|脚本|セリフ|대본|대사)\s*[:：]/iu)[0];
+  if (/\p{Script=Hangul}/u.test(request)) return 'ko-KR';
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(request)) return 'ja-JP';
+  if (/\p{Script=Han}/u.test(request)) return 'zh-CN';
+  if (/\b(?:a|the|an|this|my|i|it|is|to|with|of|for|and|hello|hi|thanks|yes|no|why|when|where|which|do|keep|turn|tell|create|build|make|generate|please|plan|show|help|write|continue|summarize|explain|what|how|can|give|draw|describe|design|list|edit|add|run|translate)\b/i.test(request)) return 'en-US';
   return fallback;
 }

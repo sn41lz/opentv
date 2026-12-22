@@ -4427,14 +4427,14 @@ function createAppStore(
     try {
       const expectedRevision = await prepareCanvas(projectId, payload.canvasId);
       if (!expectedRevision) return;
-      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, ...((payload.agentId ?? get().sessions[projectId]?.find(s => s.id === sessionId)?.agentId) === 'opentv-native' && { locale: get().locale }), expectedRevision });
+      const agent = payload.agentId ?? get().sessions[projectId]?.find(s => s.id === sessionId)?.agentId;
+      const session = await api.enqueueAgentMessage(projectId, sessionId, {
+        ...payload, expectedRevision, ...(agent === 'opentv-native' && { locale: get().locale }),
+      });
       if (newerSession(get(), session)) return;
-      set((state) => ({
-        sessions: {
-          ...state.sessions,
-          [projectId]: (state.sessions[projectId] ?? []).map((s) => (s.id === sessionId ? session : s)),
-        },
-      }));
+      set(state => ({ sessions: { ...state.sessions,
+        [projectId]: (state.sessions[projectId] ?? []).map(s => s.id === sessionId ? session : s),
+      } }));
     } catch (err) {
       get().pushToast(err instanceof Error ? err.message : '加入队列失败', 'error');
     }
