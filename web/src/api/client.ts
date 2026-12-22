@@ -88,7 +88,7 @@ export interface AgentTurnInput {
   explicitSettings?: AgentExplicitSettings;
 }
 
-type AgentTurnRequest = AgentTurnInput & { expectedRevision: string; expectedAccountScope?: string };
+type AgentTurnRequest = AgentTurnInput & { locale?: Locale; expectedRevision: string; expectedAccountScope?: string };
 
 export interface AgentModel {
   id: string;

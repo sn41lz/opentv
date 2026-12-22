@@ -308,7 +308,7 @@ export async function sendMessage(
   try {
     const before = get().sessions[projectId]?.find(item => item.id === sessionId);
     const body = {
-      ...payload, expectedRevision: target.revision,
+      ...payload, locale: get().locale, expectedRevision: target.revision,
       ...(get().standalone && get().accountStatus?.accountScope ? { expectedAccountScope: get().accountStatus?.accountScope } : {}),
     };
     const res = delivery === 'turn'

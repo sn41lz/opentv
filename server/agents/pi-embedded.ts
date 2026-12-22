@@ -37,6 +37,7 @@ interface PiTurn {
   deps: McpDeps;
   cwd: string;
   systemPrompt: string;
+  language: ReturnType<typeof import('./turn-language.ts').turnLanguage>;
   requested: string;
   context: OpenTvToolContext & { signal: AbortSignal };
 }
@@ -294,7 +295,7 @@ async function executeTurn(turn: PiTurn): Promise<void> {
   const director = OPENTV_MCP_RESOURCES.find((item) => item.name === 'opentv-director')!;
   const prompt = [turn.systemPrompt,
     'Use the registered opentv_ tool names. Local imports use project assetRelativePath only.',
-    await director.read(deps)].filter(Boolean).join('\n\n');
+    await director.read(deps), turn.language.instruction].filter(Boolean).join('\n\n');
   let updateError: Error | undefined;
   let updates = Promise.resolve();
   const { session: pi } = await createAgentSession({

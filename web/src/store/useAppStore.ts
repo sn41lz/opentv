@@ -4427,7 +4427,7 @@ function createAppStore(
     try {
       const expectedRevision = await prepareCanvas(projectId, payload.canvasId);
       if (!expectedRevision) return;
-      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, expectedRevision });
+      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, locale: get().locale, expectedRevision });
       if (newerSession(get(), session)) return;
       set((state) => ({
         sessions: {

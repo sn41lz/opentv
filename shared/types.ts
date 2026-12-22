@@ -866,7 +866,7 @@ export interface AgentMessage {
 
 export type AgentExecutionMode = 'auto' | 'plan' | 'canvas-only';
 
-export interface AgentQueuedMessage {
+export interface AgentQueuedMessage extends Pick<UserSettingsConfig, 'locale'> {
   id: string;
   requestId: string;
   content: string;

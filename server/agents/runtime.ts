@@ -1,3 +1,4 @@
+import choiceHint from './choice-hint.json' with { type: 'json' };
 import { BRAND } from '../../shared/brand.ts';
 import { codexBearer, registerTurn, turnEnvironment, turnHeaders } from '../local-auth.ts';
 import { buildExternalAgentEnv } from './environment.ts';
@@ -93,6 +94,8 @@ import { getSkillStore, SkillStore } from '../skills/store.ts';
 import type { ChatMessage, ChatToolDefinition } from '../providers/atlascloud.ts';
 import { WorkspaceUnavailableError } from '../providers/opendesign.ts';
 import { AgentTurnError } from './turn-error.ts';
+import { concreteLocale, turnLanguage } from './turn-language.ts';
+import type { UiLocale } from '../../shared/ui-preferences.ts';
 import { NO_FINAL_ANSWER, TurnSummary } from './turn-summary.ts';
 import { LinkError, storedLinkBilling } from '../providers/link.ts';
 import {
@@ -237,6 +240,7 @@ interface QueuedTurnTelemetry {
 }
 
 export interface SendAgentMessageInput {
+  locale?: UiLocale;
   singleReference?: string;
   onTurnFinished?: TurnReporter;
   trackingContext?: RequestTrackingContext;
@@ -336,6 +340,7 @@ function sliceUtf8Bytes(buf: Buffer, maxBytes: number): Buffer {
 }
 
 interface PreparedTurn {
+  language: ReturnType<typeof turnLanguage>;
   authorizeText: (route: TextRoute) => Promise<void>;
   adaptation: boolean;
   canvas: CanvasDocument;
@@ -2016,28 +2021,6 @@ export class AgentRuntime {
           ? '当前为【仅搭建画布模式】：先调用 `update_plan` 拆解步骤，再创建并连接节点、写入提示词和人物设定，不要触发耗费积分的云端视频/图片生成执行。'
           : '当前为【全自动执行模式】：对于多步骤创作任务，请先调用 `update_plan` 拆解清晰步骤并在每阶段更新进度，然后按步骤分析剧本、创建或修改节点、建立连接，并调用 `run_node` / `run_workflow` / `stitch_video_clips` 端到端产出成片。';
 
-    const choiceHint = `如果需要向用户确认制作方向（画风/比例/模型/分镜数量/配音方案），请先用 1 句简短引语说明，并在回复末尾输出**唯一一个**交互式选择卡（建议 1–3 组、每组 2–4 个选项、每组预选 1 个推荐默认项，UI 会按步骤引导用户逐项确认）：
-\`\`\`opentv-choice-card
-{
-  "title": "确认短片创作方向",
-  "subtitle": "可按步骤微调，或直接按推荐方案开始",
-  "defaultActionLabel": "按推荐默认开始",
-  "confirmActionLabel": "确认并开始",
-  "groups": [
-    {
-      "id": "style",
-      "label": "画面风格偏好",
-      "selectionMode": "single",
-      "defaultOptionIds": ["cyber"],
-      "options": [
-        { "id": "cyber", "label": "赛博古风霓虹", "description": "高对比霓虹夜景，适合大唐朋克质感" },
-        { "id": "ink", "label": "水墨国风写意", "description": "青绿山水笔触与飘逸镜头" }
-      ]
-    }
-  ]
-}
-\`\`\``;
-
     const systemPrompt = `你是 ${BRAND.displayName} Super Agent（AI 短片、漫剧与创意视频导演系统）。
 ${TURN_GUIDANCE}
 ${modeHint}
@@ -2056,7 +2039,7 @@ ${channelModelGuidance}
 - 回复请使用规范 Markdown（清晰的标题层级、简洁列表、标准 GFM 表格与代码块），避免长段堆砌。
 - 面向创作者沟通规范：严禁在给用户的回复中暴露原始 HTTP 状态码（如 HTTP 429 / 409 / 500）、内部错误码（如 video_concurrency_limit_exceeded）、原始 JSON 工具返回、底层限流/并发/重试/串行调度细节、内部节点 ID 或内部文件路径（如 assets/...）。
 - 遇到并发排队、自动重试或临时限流时，改用自然、克制的创作者语言同步进度（例如：「已完成 2/6 个视频镜头，其余 4 个镜头正在依次排队生成中」）。
-- 真正需要用户介入的问题（如余额不足、内容审核未通过、参数缺失）仅给出清晰的中文原因与下一步操作指引，不暴露技术堆栈或原始报错 JSON。
+- 真正需要用户介入的问题（如余额不足、内容审核未通过、参数缺失）仅给出清晰的原因与下一步操作指引，不暴露技术堆栈或原始报错 JSON。
 - 若需保存剧本或文本内容，可调用 \`write_canvas_file\` 写入项目文件，并在回复中以文档名称向用户说明，不裸露内部存储路径。
 ${choiceHint}
 
@@ -3530,7 +3513,7 @@ ${choiceHint}
     const { guard, prior, turn, textModelOverride } = context;
     let modelId = textModelOverride || session.modelId;
     const history: ChatMessage[] = [{
-      role: 'system', content: await this.buildCanvasSystemPrompt(session.mode, 'native', false, context.adaptation),
+      role: 'system', content: await this.buildCanvasSystemPrompt(session.mode, 'native', false, context.adaptation) + '\n\n' + context.language.instruction,
     }];
     for (const msg of prior.slice(-14)) {
       if ((msg.role === 'user' || msg.role === 'assistant') && msg.content.trim()) {
@@ -4425,7 +4408,7 @@ ${choiceHint}
     const item: AgentQueuedMessage = {
       id: `q-${randomUUID().slice(0, 8)}`,
       requestId: input.requestId || randomUUID(),
-      content: input.content,
+      content: input.content, locale: concreteLocale(input.locale),
       canvasId: canvas.id,
       expectedRevision: canvas.revision,
       explicitSettings: input.explicitSettings,
@@ -4668,6 +4651,8 @@ ${choiceHint}
     if (!session.textOnly && session.agentId === NATIVE_AGENT_ID && session.mode !== 'plan') {
       input = { ...input, content: await importTurnFiles(this.projectStore, projectId, input.content, abortController.signal) };
     }
+    const fallback = concreteLocale(input.locale) ?? (native ? concreteLocale((await this.providers.getUserSettings?.())?.locale) : undefined) ?? 'en-US';
+    const language = turnLanguage(input.content, fallback);
     const effectiveContent =
       input.content.trim() ||
       (input.attachments?.length
@@ -4849,7 +4834,7 @@ ${choiceHint}
     const turnPromise = this.executeTurn(
       session,
       input,
-      { turn: consumed ? buildTurn(consumed) : turn, guard,
+      { language, turn: consumed ? buildTurn(consumed) : turn, guard,
         adaptation: Boolean(project.adaptationMeta || canvas.nodes.some(n => n.id === 'adapt-script')),
         authorizeText: route => this.bindTextRoute(session, route, allowFirst),
         prior: !session.textOnly && pi ? piHistory.slice(leadingReplies.length) : prior,
@@ -5207,7 +5192,7 @@ ${choiceHint}
         }
         await runPiTurn({
           authorizeText: context.authorizeText,
-          session: turn, cwd: projectDir, systemPrompt, callbacks, requested: context.textModelOverride || (turn.modelId === 'default' ? '' : turn.modelId), extraTools,
+          session: turn, cwd: projectDir, systemPrompt, language: context.language, callbacks, requested: context.textModelOverride || (turn.modelId === 'default' ? '' : turn.modelId), extraTools,
           prompt: context.turn, prior: context.prior,
           assistantMsg: { id: messageId, role: 'assistant', content: '', createdAt: new Date().toISOString() },
           deps: {
