@@ -232,12 +232,12 @@ export async function sendMessage(
     draft = { ...draft, agentId, modelId, explicitSettings: { ...draft.explicitSettings, agentId, modelId } };
   }
   let sessionId = expected?.id;
-  const reject = (shortfall = false) => {
+  const reject = (shortfallModel?: string) => {
     // Stage3D owns its own input through setup and retry. Its generated
     // instruction must never be restored into the separate Agent composer.
     if (context.signal.aborted || (delivery === 'message' && (options.onSetupAccepted || options.resumeRevision))) return false;
     const key = agentDraftKey(projectId, targetCanvasId, sessionId);
-    set(state => ({ rejectedTurns: { ...state.rejectedTurns, [key]: shortfall ? { ...draft, shortfall } : draft } }));
+    set(state => ({ rejectedTurns: { ...state.rejectedTurns, [key]: shortfallModel ? { ...draft, shortfall: true, modelId: shortfallModel } : draft } }));
     return false;
   };
   const { userSettings } = get();
@@ -350,7 +350,7 @@ export async function sendMessage(
     // Read its cached result without re-running probes or replaying the user's turn.
     const code = err instanceof ApiError && (err.status === 400 || err.status === 409)
       ? (err.body as { code?: string } | undefined)?.code?.toLowerCase() : undefined;
-    if (delivery === 'turn' && code === 'director_insufficient_balance') return reject(true);
+    if (delivery === 'turn' && code === 'director_insufficient_balance') return reject(modelId);
     const stale = code === 'stale_agent_selection' || code === 'canvas_revision_conflict';
     const unsaved = code === 'agent_turn_not_saved';
     const providerMismatch = code === 'session_provider_mismatch';

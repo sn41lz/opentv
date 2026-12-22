@@ -323,6 +323,7 @@ function sliceUtf8Bytes(buf: Buffer, maxBytes: number): Buffer {
 }
 
 interface PreparedTurn {
+  selection?: import('./director-funding.ts').PiSelection;
   authorizeText: (route: TextRoute) => Promise<void>;
   adaptation: boolean;
   canvas: CanvasDocument;
@@ -4690,12 +4691,12 @@ ${choiceHint}
     if (resolved.textModelOverride) {
       checkSessionProvider(session, { ...input, modelId: resolved.textModelOverride });
     }
-    if (native && !session.textOnly && !existingRun && !queueId && input.fundingPreview) {
-      const { directorShortfall } = await import('./director-funding.ts');
-      if (await directorShortfall(this.providers, resolved.textModelOverride || session.modelId, pi, input.fundingPreview.scope)
-          && generation === this.accountGeneration) {
-        throw new DirectorShortfallError('Insufficient balance.');
-      }
+    let selection: PreparedTurn['selection'];
+    if (!session.textOnly && !existingRun && !queueId && input.fundingPreview) {
+      const { previewDirectorFunding } = await import('./director-funding.ts');
+      const preview = await previewDirectorFunding(this.providers, native, resolved.textModelOverride || session.modelId, pi, input.fundingPreview.scope);
+      if (preview.blocked && generation === this.accountGeneration) throw new DirectorShortfallError('Insufficient balance.');
+      selection = preview.selection;
     }
     if (switchedModel) session.modelId = switchedModel;
     const oneShot = session.agentId === 'hermes' || session.agentId === 'dsh';
@@ -4843,7 +4844,7 @@ ${choiceHint}
     const turnPromise = this.executeTurn(
       session,
       input,
-      { turn: consumed ? buildTurn(consumed) : turn, guard,
+      { turn: consumed ? buildTurn(consumed) : turn, guard, selection,
         adaptation: Boolean(project.adaptationMeta || canvas.nodes.some(n => n.id === 'adapt-script')),
         authorizeText: route => this.bindTextRoute(session, route, allowFirst),
         prior: !session.textOnly && pi ? piHistory.slice(leadingReplies.length) : prior,
@@ -5201,7 +5202,8 @@ ${choiceHint}
         }
         await runPiTurn({
           authorizeText: context.authorizeText,
-          session: turn, cwd: projectDir, systemPrompt, callbacks, requested: context.textModelOverride || (turn.modelId === 'default' ? '' : turn.modelId), extraTools,
+          selection: context.selection, session: turn, cwd: projectDir, systemPrompt, callbacks,
+          requested: context.textModelOverride || (turn.modelId === 'default' ? '' : turn.modelId), extraTools,
           prompt: context.turn, prior: context.prior,
           assistantMsg: { id: messageId, role: 'assistant', content: '', createdAt: new Date().toISOString() },
           deps: {

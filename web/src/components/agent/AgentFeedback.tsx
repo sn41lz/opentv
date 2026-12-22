@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { agentBalanceExposure } from '@shared/tracking-registry';
 import { safeRechargeUrl } from '@shared/link-billing';
 import { external, getHost } from '@/host';
 import { useI18n } from '@/store/useI18n';
@@ -66,7 +67,7 @@ export function AgentErrorNotice({ error, partialAnswer, preview }: {
     hookId
       ? {
           hook_id: hookId,
-          ...(error.code === 'insufficient_balance' ? { option_value: preview ? 'preflight' : 'server_402' } : {}),
+          ...(error.code === 'insufficient_balance' ? agentBalanceExposure(Boolean(preview)) : {}),
           entry_id: entryId,
           ...(activeProjectId ? { work_id: activeProjectId } : {}),
         }
@@ -148,23 +149,23 @@ export function AgentErrorNotice({ error, partialAnswer, preview }: {
         <div>{copy.reset}{reset.toLocaleString(locale)}</div>
       )}
       <div className="otv-recovery-actions">
-      <AttributedOutboundLink
-        targetKind={tier ? 'billing_plan' : 'billing_recharge'}
-        hookId={billingHookId}
-        entryId={entryId}
-        onEntryIdRotated={setEntryId}
-        area="agent_error"
-        element={billingHookId}
-        billingUrl={safeRechargeUrl(rechargeUrl ?? recharge_url)}
-        onOpenExternal={getHost().available(external) ? openRecharge : undefined}
-      >
-        {preview ? directorFunding.topUp : action}
-      </AttributedOutboundLink>
-      {preview && <>
-        <Button size="sm" type="button" variant="secondary" onClick={() => openSettings('providers')}>{directorFunding.key}</Button>
-        <Button size="sm" type="button" variant="secondary" onClick={preview.local}>{directorFunding.local}</Button>
-        <Button size="sm" type="button" disabled={preview.disabled} onClick={preview.resume}>{directorFunding.resume}</Button>
-      </>}
+        <AttributedOutboundLink
+          targetKind={tier ? 'billing_plan' : 'billing_recharge'}
+          hookId={billingHookId}
+          entryId={entryId}
+          onEntryIdRotated={setEntryId}
+          area="agent_error"
+          element={billingHookId}
+          billingUrl={safeRechargeUrl(rechargeUrl ?? recharge_url)}
+          onOpenExternal={getHost().available(external) ? openRecharge : undefined}
+        >
+          {preview ? directorFunding.topUp : action}
+        </AttributedOutboundLink>
+        {preview && <>
+          <Button size="sm" type="button" variant="secondary" onClick={() => openSettings('providers')}>{directorFunding.key}</Button>
+          <Button size="sm" type="button" variant="secondary" onClick={preview.local}>{directorFunding.local}</Button>
+          <Button size="sm" type="button" disabled={preview.disabled} onClick={preview.resume}>{directorFunding.resume}</Button>
+        </>}
       </div>
     </div>
   );

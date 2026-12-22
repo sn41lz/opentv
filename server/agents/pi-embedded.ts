@@ -38,6 +38,7 @@ interface PiTurn {
   cwd: string;
   systemPrompt: string;
   requested: string;
+  selection?: import('./director-funding.ts').PiSelection;
   context: OpenTvToolContext & { signal: AbortSignal };
 }
 
@@ -221,7 +222,7 @@ async function executeTurn(turn: PiTurn): Promise<void> {
   const messageId = assistantMsg.id;
   const fields = { projectId, sessionId, canvasId };
   signal.throwIfAborted();
-  const { source, model: info } = await selectAgentModel(deps.providers, turn.requested, signal);
+  const { source, model: info } = turn.selection ?? await selectAgentModel(deps.providers, turn.requested, signal);
   const [baseUrl, key] = await Promise.all([source.baseUrl(), source.apiKey()]);
   signal.throwIfAborted();
   if (!baseUrl || key === undefined) throw new AgentTurnError('not_signed_in', 'Authentication required.');

@@ -40,10 +40,7 @@ import {
   isTelemetryForceDisabled,
   normalizeFeedbackReasons,
   normalizeTracertEnvironment,
-  normalizeTrackingAgentId,
-  normalizeTrackingHostId,
-  normalizeTrackingModelId,
-  normalizeTrackingProvider,
+  normalizeTrackingAgentId, normalizeTrackingHostId, normalizeTrackingModelId, normalizeTrackingProvider,
   normalizeTrackingTemplateId,
   parseBrowserTrackingRuntimeConfig,
   parseTracertEndpoint,
@@ -59,7 +56,7 @@ import {
   sanitizeTrackingProperties,
   toTrackingWorkId,
 } from '../shared/tracking-config.ts';
-import { TRACKING_UI_TIERS, UI_CLICK_REGISTRY, UI_VIEW_REGISTRY } from '../shared/tracking-registry.ts';
+import { agentBalanceExposure, TRACKING_UI_TIERS, UI_CLICK_REGISTRY, UI_VIEW_REGISTRY } from '../shared/tracking-registry.ts';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -397,6 +394,8 @@ describe('OpenDesign TV Tracert Tracking Integration Tests', () => {
     assert.equal(isAutomatedTestRuntime({}, ['--test-reporter=spec']), true);
     assert.equal(isAutomatedTestRuntime({ NODE_ENV: 'production' }, []), false);
 
+    assert.deepEqual(sanitizeTrackingProperties(agentBalanceExposure(true)), { option_value: 'preflight' });
+    assert.deepEqual(sanitizeTrackingProperties(agentBalanceExposure(false)), { option_value: 'server_402' });
     const sanitized = sanitizeTrackingProperties({
       product: 'opentv',
       duration_ms: 120, install_evidence: 'reported_error', error_category: 'file_busy',
