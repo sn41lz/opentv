@@ -207,6 +207,11 @@ test('Studio sends the selected shot, local graph and prior user request to nati
       assert.match(messages[0].content ?? '', /Likely output language: English/);
       assert.ok(messages.at(-1)?.content?.includes(content));
     }
+    await agentRuntime.sendMessage(project.id, session.id, {
+      content: '按以下确认方案继续：\n- 画面风格: 水墨', choiceCardResponse, locale: 'zh-CN',
+    });
+    await agentRuntime.compactSession(project.id, session.id, 'zh-CN');
+    assert.match(messages[0].content ?? '', /Likely output language: English/);
   });
 
   for (const agentId of ['opentv-native', 'codex']) {

@@ -2385,7 +2385,7 @@ ${choiceHint}
     guard?: TurnGuard,
     piOverwriteApproved?: boolean,
   ): Promise<NativeToolOutput> {
-    const copy = this.activeRuns.get(runKey(session.projectId, session.id))?.copy ?? (await this.resolveLanguage('')).copy;
+    const copy = this.activeRuns.get(runKey(session.projectId, session.id))?.copy ?? (await this.resolveLanguage()).copy;
     const options = guard ? { expectedRevision: guard.binding.revision } : undefined;
     const projectId = session.projectId;
     const project = await this.projectStore.getProject(projectId);
@@ -3499,10 +3499,10 @@ ${choiceHint}
     return `No model provider credentials are currently ready. Call \`${listTool}\` to check availability; omit \`model\` when building draft canvas nodes so ${BRAND.displayName} selects from whichever provider the user enables (OpenDesign sign-in or BYOK API key).`;
   }
 
-  private async resolveLanguage(query: string, locale?: UiLocale) {
-    const { concreteLocale, turnLanguage } = await import('./turn-language.ts');
+  private async resolveLanguage(input?: import('./turn-language.ts').LanguageInput, locale?: UiLocale, history: AgentMessage[] = []) {
+    const { concreteLocale, turnLanguage, userLanguageText } = await import('./turn-language.ts');
     const fallback = concreteLocale(locale) ?? concreteLocale((await this.providers.getUserSettings?.())?.locale);
-    return turnLanguage(query, fallback ?? 'en-US');
+    return turnLanguage(input ? userLanguageText(input, history) : '', fallback ?? 'en-US');
   }
 
   private async runNativeTurn(
@@ -4660,9 +4660,9 @@ ${choiceHint}
     }
     const sameOrigin = (m: { agentId?: string; canvasId?: string }) =>
       m.agentId === session.agentId && m.canvasId === canvas.id;
-    const { userLanguageText, attachmentOnly } = await import('./turn-language.ts');
+    const { attachmentOnly } = await import('./turn-language.ts');
     if (attachmentOnly(input)) input = { ...input, content: '' };
-    const language = await this.resolveLanguage(userLanguageText(input, history.filter(sameOrigin)), input.locale);
+    const language = await this.resolveLanguage(input, input.locale, input.choiceCardResponse ? history.filter(sameOrigin) : []);
     if (!session.textOnly && session.agentId === NATIVE_AGENT_ID && session.mode !== 'plan') {
       input = { ...input, content: await importTurnFiles(this.projectStore, projectId, input.content, abortController.signal) };
     }
@@ -5447,7 +5447,7 @@ ${choiceHint}
     }
 
     session.state = 'cancelled';
-    session.error = active?.copy.stopped ?? (await this.resolveLanguage('')).copy.stopped;
+    session.error = active?.copy.stopped ?? (await this.resolveLanguage()).copy.stopped;
     session.errorCode = 'ABORTED';
     session.billing = undefined;
     session.turnActivity = undefined;
@@ -5494,7 +5494,7 @@ ${choiceHint}
     const sameOrigin = session.compactedAgentId === session.agentId && session.compactedCanvasId === session.canvasId;
     const existingDigest = sameOrigin && session.compactedSummary ? `${session.compactedSummary}\n` : '';
     const relevant = history.filter(m => m.agentId === session.agentId && m.canvasId && m.canvasId === session.canvasId);
-    const { copy, instruction } = await this.resolveLanguage(relevant.findLast(m => m.role === 'user')?.content ?? '', locale);
+    const { copy, instruction } = await this.resolveLanguage(relevant.findLast(m => m.role === 'user'), locale, relevant);
     let newDigest = summarizeConversationDigest(relevant, 24);
     if (newDigest) {
       try {

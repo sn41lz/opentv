@@ -77,6 +77,7 @@ test('style, narration, source labels, names and paths do not override the reque
     ['Create a title for 《长安三万里》', 'en-US'],
     ['Give 星河 a new costume', 'en-US'],
     ['Edit assets/videos/雨夜街头.mp4 with this soundtrack', 'en-US'],
+    ['Edit assets/videos/雨夜街头.mp4', 'en-US'],
     ['请用英文回复，旁白用日语配音', 'en-US'],
     ['日本語で回答してください', 'ja-JP'],
     ['영어로 대답해 주세요', 'en-US'],

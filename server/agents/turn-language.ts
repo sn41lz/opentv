@@ -16,7 +16,7 @@ export function concreteLocale(value: unknown) {
   return locale === 'system' ? undefined : locale;
 }
 
-type LanguageInput = Pick<AgentMessage, 'content' | 'attachments' | 'choiceCardResponse'>;
+export type LanguageInput = Pick<AgentMessage, 'content' | 'attachments' | 'choiceCardResponse'>;
 
 // Older Studio clients submitted a translated sentence even for an empty composer.
 export function attachmentOnly({ content, attachments }: LanguageInput) {
@@ -46,6 +46,7 @@ export function turnLanguage(query: string, fallback: TurnLocale) {
   const instruction = [
     'Output language: honor an explicit language request first, otherwise follow the language of the current user_query alone.',
     `If unclear (only a link, model name or attachment), use ${names[fallback]} (${fallback}). Likely output language: ${names[locale]} (${locale}).`,
+    'For choice_card_response, ignore generated headings and options. Follow additional user notes or keep the preceding request language if there are no notes.',
     'Ignore the language of examples, history, tool results and source material. Use the output language consistently for replies, update_plan steps, progress, confirmations, choice card labels, errors, final summaries and newly authored content including canvas names, node titles, storyboards and descriptions.',
     'Preserve user-supplied scripts, dialogue and prompts verbatim unless explicitly asked to translate them. Keep tool names, schema keys, IDs and model names unchanged.',
   ].join(' ');
@@ -66,7 +67,8 @@ function explicitLanguage(text: string): TurnLocale | undefined {
 }
 
 function detectLanguage(text: string, fallback: TurnLocale): TurnLocale {
-  const words = text.trim().split(/\s+/).filter(word => !/[/\\]/.test(word));
+  const tokens = text.trim().split(/\s+/);
+  const words = tokens.filter(word => !/[/\\]/.test(word));
   const request = words.join(' ');
   const han = request.match(/\p{Script=Han}/gu)?.length ?? 0;
   const kana = request.match(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0;
@@ -78,6 +80,7 @@ function detectLanguage(text: string, fallback: TurnLocale): TurnLocale {
   if (latin <= total / 2) return fallback;
   // A model identifier or a product name plus a version is not a sentence.
   const prose = words.filter(word => /^[a-z]+[.,!?]?$/i.test(word));
+  if (prose.length === 1 && words.length < tokens.length) return 'en-US';
   if (prose.length < 2 && !['create', 'continue', 'help', 'hello', 'yes', 'no'].includes(request.toLowerCase())) return fallback;
   if (prose.length === 2 && words.length > 2 && prose.every(word => /^[A-Z]/.test(word))) return fallback;
   return 'en-US';
