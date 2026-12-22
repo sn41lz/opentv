@@ -377,3 +377,17 @@ it('suppresses media amounts in Agent recovery summaries, hover text and tool re
     assert.doesNotMatch(formatAgentToolSummary({ tool: 'opentv_run_workflow', summary: raw }, false)!, /395/);
   }
 });
+
+it('localizes Sculta setup failures without showing internal diagnostics', () => {
+  for (const issue of ['files', 'blocked', 'version', 'runtime', 'storage'] as const) {
+    const messages = new Set<string>();
+    for (const locale of ['zh-CN', 'en-US', 'ja-JP', 'ko-KR'] as const) {
+      const t = getTranslations(locale);
+      const message = scultaOutputError(new Error(`Sculta setup [${issue}]: private detail`), t);
+      assert.equal(message, t.scultaSetup[issue]);
+      assert.doesNotMatch(message, /private detail/);
+      messages.add(message);
+    }
+    assert.equal(messages.size, 4);
+  }
+});

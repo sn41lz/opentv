@@ -191,7 +191,7 @@ export function isContentSafetyError(raw: string): boolean {
 }
 
 export function scultaOutputError(input: unknown, t: Pick<TranslationDict, 'invalidScultaOutput' | 'emptyScultaOutput' | 'scultaSetup'>) {
-  const issue = /Sculta setup \[(files|blocked|version|runtime)\]/.exec(extractRawMessage(input))?.[1];
+  const issue = /Sculta setup \[(files|blocked|version|runtime|storage)\]/.exec(extractRawMessage(input))?.[1];
   if (issue) return t.scultaSetup[issue as keyof typeof t.scultaSetup];
   const match = /Sculta produced an (invalid|empty) (PNG|GLB|SVG) file/.exec(extractRawMessage(input));
   if (!match) return undefined;

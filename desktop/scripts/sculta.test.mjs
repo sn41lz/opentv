@@ -43,6 +43,12 @@ test('desktop Sculta builds offline, diagnoses damaged installs and retries with
   }
   const status = await getScultaStatus(env);
   assert.equal(status.mode, 'bundled');
+  const models = path.join(project.rootDir, 'assets', '3d');
+  await rm(models, { recursive: true, force: true });
+  await writeFile(models, 'occupied');
+  await assert.rejects(build(), { issue: 'storage' });
+  assert.equal(await readFile(models, 'utf8'), 'occupied');
+  await rm(models);
   const result = await build();
   assert.ok(result.previewAsset && result.blueprintAsset);
   assert.equal((await readFile(path.join(project.rootDir, result.glbAsset.relativePath))).toString('ascii', 0, 4), 'glTF');

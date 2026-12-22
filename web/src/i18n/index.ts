@@ -79,6 +79,7 @@ const ja = { ...en, skillCatalog: { overwrite: '上書きして更新', warning:
     summary: (refs: number, masks: number) => `先頭画像 1 · 参照 ${refs} · マスク ${masks} · プロンプト 1`,
   },
   scultaSetup: {
+    storage: 'プロジェクトに書き込めません。フォルダーの権限とディスクの空き容量を確認して再試行してください。',
     ready: 'オフラインでモデリング可能',
     files: 'モデリング用ファイルが見つからないか破損しています。デスクトップアプリを修復して再試行してください。',
     blocked: 'モデリングツールがブロックされています。ファイルの権限とセキュリティソフトの履歴を確認して再試行してください。',
@@ -147,6 +148,7 @@ const ko = { ...en, skillCatalog: { overwrite: '덮어쓰고 업데이트', warn
     summary: (refs: number, masks: number) => `원본 1 · 참조 ${refs} · 마스크 ${masks} · 프롬프트 1`,
   },
   scultaSetup: {
+    storage: '프로젝트에 쓸 수 없습니다. 폴더 권한과 디스크 여유 공간을 확인한 후 다시 시도하세요.',
     ready: '오프라인 모델링 준비 완료',
     files: '모델링 파일이 없거나 손상되었습니다. 데스크톱 앱을 복구한 후 다시 시도하세요.',
     blocked: '모델링 도구가 차단되었습니다. 파일 권한과 보안 소프트웨어의 차단 기록을 확인한 후 다시 시도하세요.',

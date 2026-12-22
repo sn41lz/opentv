@@ -65,6 +65,7 @@ export const zh = {
   },
   modelAdvice: modelAdviceCopy['zh-CN'],
   scultaSetup: {
+    storage: '无法写入项目。请检查文件夹权限和剩余磁盘空间后重试。',
     ready: '可离线建模',
     files: '建模文件缺失或损坏。请修复桌面应用安装后重试。',
     blocked: '建模工具被阻止运行。请检查文件权限和安全软件的拦截记录后重试。',

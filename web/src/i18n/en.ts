@@ -65,6 +65,7 @@ export const en = {
   },
   modelAdvice: modelAdviceCopy['en-US'],
   scultaSetup: {
+    storage: 'Cannot write to the project. Check folder permissions and free disk space, then try again.',
     ready: 'Offline modeling ready',
     files: 'Some modeling files are missing or damaged. Repair the desktop installation and try again.',
     blocked: 'Check file permissions and security software for blocked modeling tools, then try again.',

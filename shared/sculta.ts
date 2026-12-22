@@ -1,7 +1,7 @@
 export interface ScultaStatus {
   available: boolean;
   mode: 'native' | 'npx' | 'bundled' | 'missing';
-  issue?: 'files' | 'blocked' | 'version' | 'runtime';
+  issue?: 'files' | 'blocked' | 'version' | 'runtime' | 'storage';
   binaryPath?: string;
   version?: string;
   npxAvailable: boolean;

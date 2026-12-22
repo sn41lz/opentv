@@ -1,4 +1,4 @@
-import { probeBundledSculta, ScultaSetupError, unavailableStatus } from './sculta-bundled.ts';
+import { prepareScultaFolders, probeBundledSculta, ScultaSetupError, unavailableStatus } from './sculta-bundled.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { agentInvocation } from '../agents/invocation.ts';
 import { buildExternalAgentEnv } from '../agents/environment.ts';
@@ -6,7 +6,7 @@ import { runCommand as execFileAsync, spawnManaged as spawn, stopChild } from '.
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { checkOutput, outputError, withScultaOutputs } from './sculta-output.ts';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type {
@@ -486,14 +486,7 @@ export async function buildScultaAsset(
   const strict = opts.strict !== false;
   const slug = slugifyModelName(opts.name);
 
-  const scriptsDir = path.join(project.rootDir, 'assets', 'scripts');
-  const modelsDir = path.join(project.rootDir, 'assets', '3d');
-  const imagesDir = path.join(project.rootDir, 'assets', 'images');
-  await Promise.all([
-    mkdir(scriptsDir, { recursive: true }),
-    mkdir(modelsDir, { recursive: true }),
-    mkdir(imagesDir, { recursive: true }),
-  ]);
+  await prepareScultaFolders(project.rootDir, ['scripts', '3d', 'images']);
 
   const scriptRelPath = `assets/scripts/${slug}.sculta`;
   const glbRelPath = `assets/3d/${slug}.glb`;
@@ -689,7 +682,7 @@ export async function renderScultaGlbView(
     ? slugifyModelName(opts.outputName)
     : `${sanitizeFilename(glbStem)}-${views}-${randomUUID().slice(0, 6)}`;
   const previewRelPath = `assets/images/${outStem}.png`;
-  await mkdir(path.dirname(path.join(project.rootDir, previewRelPath)), { recursive: true });
+  await prepareScultaFolders(project.rootDir, ['images']);
   const { durationMs } = await withScultaOutputs(project.rootDir, async dir => {
     const absPreviewPath = path.join(dir, path.basename(previewRelPath));
 

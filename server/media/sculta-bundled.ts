@@ -1,8 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, open, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ScultaStatus } from '../../shared/types.ts';
 
 const hints = {
+  storage: 'Cannot write to the project. Check folder permissions and free disk space, then retry.',
   files: 'Sculta files are missing or damaged. Repair the desktop installation and retry.',
   blocked: 'Check file permissions and security software for blocked Sculta files, then retry.',
   version: 'Incompatible Sculta version. Reinstall the desktop app and retry.',
@@ -46,4 +48,23 @@ export async function probeBundledSculta(dir: string, signal: AbortSignal | unde
 
 export function unavailableStatus(error: ScultaSetupError): ScultaStatus {
   return { available: false, mode: 'missing', npxAvailable: false, issue: error.issue, hint: error.message };
+}
+
+export async function prepareScultaFolders(root: string, folders: string[]) {
+  try {
+    for (const name of folders) {
+      const folder = path.join(root, 'assets', name);
+      await mkdir(folder, { recursive: true });
+      // Windows access checks do not reliably reflect ACLs.
+      const probe = path.join(folder, '.sculta-' + randomUUID());
+      const handle = await open(probe, 'wx');
+      try {
+        await handle.close();
+      } finally {
+        await rm(probe, { force: true, maxRetries: 3 });
+      }
+    }
+  } catch (cause) {
+    throw Object.assign(new ScultaSetupError('storage'), { cause });
+  }
 }
