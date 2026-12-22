@@ -2157,12 +2157,9 @@ function createAppStore(
       const effectiveMode = input.mode ?? 'auto';
       const effectivePermissionMode =
         input.permissionMode ?? get().userSettings.permissionMode ?? 'auto';
-      const effectiveContent =
-        input.initialPrompt?.trim() ||
-        `请查看并处理我上传的文件（${uploadedAttachments.map((a) => a.name).join('、')}）。`;
       void get().startAgentTurn(project.id, sessions[0]?.id, {
         canvasId: targetCanvasId,
-        content: effectiveContent,
+        content: input.initialPrompt?.trim() ?? '',
         agentId: input.agentId,
         modelId: input.modelId,
         explicitSettings: input.explicitSettings,
@@ -4427,10 +4424,7 @@ function createAppStore(
     try {
       const expectedRevision = await prepareCanvas(projectId, payload.canvasId);
       if (!expectedRevision) return;
-      const agent = payload.agentId ?? get().sessions[projectId]?.find(s => s.id === sessionId)?.agentId;
-      const session = await api.enqueueAgentMessage(projectId, sessionId, {
-        ...payload, expectedRevision, ...(agent === 'opentv-native' && { locale: get().locale }),
-      });
+      const session = await api.enqueueAgentMessage(projectId, sessionId, { ...payload, expectedRevision, locale: get().locale });
       if (newerSession(get(), session)) return;
       set(state => ({ sessions: { ...state.sessions,
         [projectId]: (state.sessions[projectId] ?? []).map(s => s.id === sessionId ? session : s),

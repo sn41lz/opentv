@@ -3499,9 +3499,9 @@ ${choiceHint}
     return `No model provider credentials are currently ready. Call \`${listTool}\` to check availability; omit \`model\` when building draft canvas nodes so ${BRAND.displayName} selects from whichever provider the user enables (OpenDesign sign-in or BYOK API key).`;
   }
 
-  private async resolveLanguage(query: string, locale?: UiLocale, native = true) {
+  private async resolveLanguage(query: string, locale?: UiLocale) {
     const { concreteLocale, turnLanguage } = await import('./turn-language.ts');
-    const fallback = concreteLocale(locale) ?? (native ? concreteLocale((await this.providers.getUserSettings?.())?.locale) : undefined);
+    const fallback = concreteLocale(locale) ?? concreteLocale((await this.providers.getUserSettings?.())?.locale);
     return turnLanguage(query, fallback ?? 'en-US');
   }
 
@@ -4658,10 +4658,14 @@ ${choiceHint}
       if (input.signal.aborted) abortController.abort();
       else input.signal.addEventListener('abort', () => abortController.abort(), { once: true });
     }
+    const sameOrigin = (m: { agentId?: string; canvasId?: string }) =>
+      m.agentId === session.agentId && m.canvasId === canvas.id;
+    const { userLanguageText, attachmentOnly } = await import('./turn-language.ts');
+    if (attachmentOnly(input)) input = { ...input, content: '' };
+    const language = await this.resolveLanguage(userLanguageText(input, history.filter(sameOrigin)), input.locale);
     if (!session.textOnly && session.agentId === NATIVE_AGENT_ID && session.mode !== 'plan') {
       input = { ...input, content: await importTurnFiles(this.projectStore, projectId, input.content, abortController.signal) };
     }
-    const language = await this.resolveLanguage(input.content, input.locale, native);
     const effectiveContent =
       input.content.trim() ||
       (input.attachments?.length
@@ -4676,8 +4680,6 @@ ${choiceHint}
       ...(input.skillIds?.length ? { skillIds: input.skillIds } : {}),
       attachments: input.attachments,
     };
-    const sameOrigin = (m: { agentId?: string; canvasId?: string }) =>
-      m.agentId === session.agentId && m.canvasId === canvas.id;
     const { prior, decisions, requiredProviderIds } = session.textOnly ? {
       prior: history.filter(sameOrigin), decisions: [], requiredProviderIds: {},
     } : resolveTurnDecisions(
@@ -4818,7 +4820,7 @@ ${choiceHint}
       startedAt: turnStartedAt,
       updatedAt: turnStartedAt,
       phase: 'connecting',
-      label: session.agentId === NATIVE_AGENT_ID ? `${BRAND.displayName} ${language.copy.thinking}` : `${session.agentId} 准备中`,
+      label: session.agentId === NATIVE_AGENT_ID ? `${BRAND.displayName} ${language.copy.thinking}` : `${session.agentId} ${language.copy.preparing}`,
       plan: [],
     };
     session.updatedAt = new Date().toISOString();
@@ -5248,7 +5250,8 @@ ${choiceHint}
         const key = randomUUID();
         url.searchParams.set('turn', key);
         const instructions = [
-          await this.buildCanvasSystemPrompt(turn.mode, 'mcp', false, context.adaptation),
+          await this.buildCanvasSystemPrompt(turn.mode, 'mcp', false, context.adaptation, context.language.locale),
+          context.language.instruction,
           `Use only the ${BRAND.displayName} MCP server for this turn. Do not edit project files directly or bypass a rejected tool.`,
           turn.mode === 'plan' ? 'Plan only. Do not modify files or call mutating tools.'
             : turn.agentId === 'codex' ? 'Use opentv_session for this turn.' : `Use the configured ${BRAND.displayName} MCP tools.`,

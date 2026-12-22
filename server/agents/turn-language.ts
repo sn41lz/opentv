@@ -1,4 +1,6 @@
+import type { AgentMessage } from '../../shared/types.ts';
 import { parseUiLocale, type UiLocale } from '../../shared/ui-preferences.ts';
+import cues from './turn-language.json' with { type: 'json' };
 import english from './turn-summary.en-US.json' with { type: 'json' };
 import japanese from './turn-summary.ja-JP.json' with { type: 'json' };
 import korean from './turn-summary.ko-KR.json' with { type: 'json' };
@@ -14,10 +16,33 @@ export function concreteLocale(value: unknown) {
   return locale === 'system' ? undefined : locale;
 }
 
+type LanguageInput = Pick<AgentMessage, 'content' | 'attachments' | 'choiceCardResponse'>;
+
+// Older Studio clients submitted a translated sentence even for an empty composer.
+export function attachmentOnly({ content, attachments }: LanguageInput) {
+  if (!attachments?.length) return false;
+  const files = attachments.map(file => file.name);
+  return !content.trim() || cues.attachmentPrompts.some(({ text, separator }) =>
+    content === text.replace('{files}', () => files.join(separator)));
+}
+
+export function userLanguageText(input: LanguageInput, history: AgentMessage[]) {
+  if (!input.choiceCardResponse) return input.content;
+  const [heading, ...lines] = input.content.split('\n');
+  if (!cues.choiceHeaders.includes(heading)) {
+    return input.content;
+  }
+  const notes = lines.indexOf('');
+  if (notes >= 0) {
+    const text = lines.slice(notes + 1).join('\n').replace(/^(?:补充说明：|Additional notes: )/u, '').trim();
+    if (text) return text;
+  }
+  return history.findLast(m => m.role === 'user' && !m.choiceCardResponse)?.content ?? lines.join(' ');
+}
+
 export function turnLanguage(query: string, fallback: TurnLocale) {
-  const text = query.replace(/https?:\/\/\S+|```[\s\S]*?```|`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』|^\s*>[^\n]*|@[^\s，。]+/gmu, ' ');
-  const requested = text.match(/\b(?:in|use|reply|answer|respond|write|summarize)\s+(?:simplified |traditional )?(?:english|chinese|japanese|korean)\b|(?:用|以|使用)\s*(?:英语|英文|中文|汉语|日语|日文|韩语|韩文)|(?:英語|日本語|中国語|韓国語)で|(?:영어|한국어|중국어|일본어)로/iu)?.[0];
-  const locale = requested ? explicitLanguage(requested) : detectLanguage(text, fallback);
+  const text = query.replace(/https?:\/\/\S+|```[\s\S]*?```|`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』|《[^》]*》|^\s*>[^\n]*|@[^\s，。]+/gmu, ' ');
+  const locale = explicitLanguage(text) ?? detectLanguage(text, fallback);
   const instruction = [
     'Output language: honor an explicit language request first, otherwise follow the language of the current user_query alone.',
     `If unclear (only a link, model name or attachment), use ${names[fallback]} (${fallback}). Likely output language: ${names[locale]} (${locale}).`,
@@ -27,18 +52,33 @@ export function turnLanguage(query: string, fallback: TurnLocale) {
   return { locale, instruction, copy: translations[locale] };
 }
 
-function explicitLanguage(request: string): TurnLocale {
-  if (/english|英|영어/i.test(request)) return 'en-US';
-  if (/japanese|日|일본어/i.test(request)) return 'ja-JP';
-  if (/korean|韩|韓|한국어/i.test(request)) return 'ko-KR';
-  return 'zh-CN';
+function explicitLanguage(text: string): TurnLocale | undefined {
+  const lower = text.toLowerCase();
+  const compact = lower.replace(/\s+/g, '');
+  const verbs = cues.replyVerbs;
+  for (const locale of Object.keys(cues.languageNames) as TurnLocale[]) {
+    const { en, zh, ja, ko } = cues.languageNames[locale];
+    if (verbs.en.some(prefix => lower.includes(prefix + en))
+      || zh.some(name => verbs.zh.some(verb => compact.includes(name + verb)))
+      || verbs.ja.some(verb => compact.includes(ja + verb))
+      || verbs.ko.some(verb => compact.includes(ko + verb))) return locale;
+  }
 }
 
 function detectLanguage(text: string, fallback: TurnLocale): TurnLocale {
-  const request = text.split(/(?:script|dialogue|prompt|剧本|台词|提示词|脚本|セリフ|대본|대사)\s*[:：]/iu)[0];
-  if (/\p{Script=Hangul}/u.test(request)) return 'ko-KR';
-  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(request)) return 'ja-JP';
-  if (/\p{Script=Han}/u.test(request)) return 'zh-CN';
-  if (/\b(?:a|the|an|this|my|i|it|is|to|with|of|for|and|hello|hi|thanks|yes|no|why|when|where|which|do|keep|turn|tell|create|build|make|generate|please|plan|show|help|write|continue|summarize|explain|what|how|can|give|draw|describe|design|list|edit|add|run|translate)\b/i.test(request)) return 'en-US';
-  return fallback;
+  const words = text.trim().split(/\s+/).filter(word => !/[/\\]/.test(word));
+  const request = words.join(' ');
+  const han = request.match(/\p{Script=Han}/gu)?.length ?? 0;
+  const kana = request.match(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0;
+  const hangul = request.match(/\p{Script=Hangul}/gu)?.length ?? 0;
+  const latin = request.match(/[a-z]/gi)?.length ?? 0;
+  const total = han + kana + hangul + latin;
+  if (hangul > total / 2) return 'ko-KR';
+  if (han + kana > total / 2) return kana ? 'ja-JP' : 'zh-CN';
+  if (latin <= total / 2) return fallback;
+  // A model identifier or a product name plus a version is not a sentence.
+  const prose = words.filter(word => /^[a-z]+[.,!?]?$/i.test(word));
+  if (prose.length < 2 && !['create', 'continue', 'help', 'hello', 'yes', 'no'].includes(request.toLowerCase())) return fallback;
+  if (prose.length === 2 && words.length > 2 && prose.every(word => /^[A-Z]/.test(word))) return fallback;
+  return 'en-US';
 }

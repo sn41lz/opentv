@@ -1,4 +1,5 @@
 import { classifyAgentErrorCode } from '../../shared/agent-utils.ts';
+import englishCopy from './turn-summary.en-US.json' with { type: 'json' };
 import chinese from './turn-summary.zh-CN.json' with { type: 'json' };
 
 export class TurnSummary {
@@ -53,7 +54,8 @@ export class TurnSummary {
         if (typeof node?.nodeId === 'string' && typeof node.reason === 'string') {
           const label = typeof node.label === 'string' && node.label !== node.nodeId ? node.label : '';
           // Media catalog diagnostics can append a Chinese translation to the English sentence.
-          const english = node.reason.split(/(?<=\.)\s+(?=\p{Script=Han})/u, 1)[0];
+          const english = node.reason.split(/(?<=[.!?])\s+/u)
+            .filter((sentence: string) => !/\p{Script=Han}/u.test(sentence)).join(' ') || englishCopy.unavailable;
           const template = node.modality === 'audio' && /\bTTS\b/.test(english) ? this.copy.tts : this.copy.reason;
           const reason = template.replace(/\{(english|detail)\}/, (_, key) => key === 'english' ? english : node.reason);
           this.blocked.set(node.nodeId, label ? `(${label}) ${reason}` : reason);

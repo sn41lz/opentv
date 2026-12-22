@@ -161,7 +161,7 @@ test('capture the saved revision before session creation and preserve rejected t
   assert.equal(await sendAgentMessage('p', undefined, turn), false);
   await created.promise;
   assert.deepEqual(requests, [{
-    ...turn, expectedRevision: 'r1', agentId: 'codex', modelId: 'model', permissionMode: undefined, reasoning: undefined,
+    ...turn, locale: store.getState().locale, expectedRevision: 'r1', agentId: 'codex', modelId: 'model', permissionMode: undefined, reasoning: undefined,
   }]);
   assert.deepEqual(store.getState().rejectedTurns, { '["p","a","s"]': turn });
   assert.deepEqual(store.getState().sessions.p[0].messages, []);
@@ -309,7 +309,7 @@ test('a polled Agent rejection keeps the exact draft without submitting again', 
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     calls.push(url);
     if (url.endsWith('/messages')) {
-      assert.deepEqual(JSON.parse(String(init.body)), { ...draft, agentId: 'codex', modelId: 'model', expectedRevision: 'r0' });
+      assert.deepEqual(JSON.parse(String(init.body)), { ...draft, locale: store.getState().locale, agentId: 'codex', modelId: 'model', expectedRevision: 'r0' });
       return Response.json({ jobId: job.id, job: { ...job, status: 'queued' } }, { status: 202 });
     }
     return Response.json({
@@ -554,7 +554,7 @@ test('Super Agent preserves the saved target, explicit choices and follow-up fie
   store.setState({ activeCanvasId: 'b' });
   assert.equal(await sending, true);
   await enqueueAgentMessage('p', 's', turn);
-  assert.deepEqual(calls, Array(2).fill(['s', { ...turn, expectedRevision: 'r1' }]));
+  assert.deepEqual(calls, Array(2).fill(['s', { ...turn, locale: store.getState().locale, expectedRevision: 'r1' }]));
   assert.equal(store.getState().agentTasks[0].id, 's');
   store.setState({ activeCanvasId: 'a' });
   api.startAgentTurn = async () => { throw new ApiError('stale', 409, { code: 'CANVAS_REVISION_CONFLICT' }); };
@@ -596,7 +596,7 @@ test('an in-flight picker PATCH wins over old choices without rebinding the canv
   await selecting;
   assert.equal(await sending, true);
   assert.deepEqual(sent, [['s', {
-    ...draft, ...next, expectedRevision: 'r0',
+    ...draft, ...next, locale: store.getState().locale, expectedRevision: 'r0',
     explicitSettings: { ...draft.explicitSettings, agentId: 'claude', modelId: 'new' },
   }]]);
 });

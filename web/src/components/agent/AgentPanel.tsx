@@ -1007,11 +1007,7 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
       }
       if (!pending && ctx.activeSession && !ctx.canUseModel()) return false;
 
-      let finalContent =
-        trimmed ||
-        (ctx.isZh
-          ? `请查看并处理我上传的文件（${currentAttachments.map((a) => a.name).join('、')}）。`
-          : `Please inspect and work with my attached file(s): ${currentAttachments.map((a) => a.name).join(', ')}.`);
+      let finalContent = trimmed;
       let finalChoiceResponse = extra?.choiceCardResponse;
 
       // Merge dirty ChoiceCard draft if the user customized card options and typed extra notes in composer

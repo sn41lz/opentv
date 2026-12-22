@@ -1,0 +1,19 @@
+{
+  "attachmentPrompts": [
+    { "text": "请查看并处理我上传的文件（{files}）。", "separator": "、" },
+    { "text": "Please inspect and work with my attached file(s): {files}.", "separator": ", " }
+  ],
+  "choiceHeaders": ["按推荐默认开始：", "按以下确认方案继续：", "Start with defaults:", "Proceed with these choices:"],
+  "replyVerbs": {
+    "en": ["reply in ", "answer in ", "respond in "],
+    "zh": ["回答", "回复", "答复"],
+    "ja": ["で回答", "で返信", "で答え"],
+    "ko": ["로대답", "로답변", "로응답"]
+  },
+  "languageNames": {
+    "en-US": { "en": "english", "zh": ["英文", "英语"], "ja": "英語", "ko": "영어" },
+    "zh-CN": { "en": "chinese", "zh": ["中文", "汉语"], "ja": "中国語", "ko": "중국어" },
+    "ja-JP": { "en": "japanese", "zh": ["日文", "日语"], "ja": "日本語", "ko": "일본어" },
+    "ko-KR": { "en": "korean", "zh": ["韩文", "韩语"], "ja": "韓国語", "ko": "한국어" }
+  }
+}

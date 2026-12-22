@@ -29,5 +29,6 @@
   "stopped": "已手动停止当前生成",
   "separator": "、",
   "reason": "{detail}",
-  "tts": "{detail}"
+  "tts": "{detail}",
+  "preparing": "准备中"
 }

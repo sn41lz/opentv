@@ -29,5 +29,7 @@
   "stopped": "Generation stopped",
   "separator": ", ",
   "reason": "{english}",
-  "tts": "{english} Choose an available TTS model."
+  "tts": "{english} Choose an available TTS model.",
+  "preparing": "Preparing…",
+  "unavailable": "Check the model and provider settings before trying again."
 }

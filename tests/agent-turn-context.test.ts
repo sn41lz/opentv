@@ -71,6 +71,7 @@ test('Studio sends the selected shot, local graph and prior user request to nati
     const reply = (data) => console.log(JSON.stringify(data));
     require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
       const { id, method, params } = JSON.parse(line);
+      if (params?.developerInstructions) fs.writeFileSync('instructions.txt', params.developerInstructions);
       if (method === 'turn/start') {
         fs.writeFileSync('turn.txt', params.input[0].text);
         fs.writeFileSync('args.json', JSON.stringify(process.argv.slice(2)));
@@ -171,6 +172,41 @@ test('Studio sends the selected shot, local graph and prior user request to nati
     assert.match(messages[0].content ?? '', /Likely output language: Japanese/);
     assert.doesNotMatch(messages[0].content ?? '', /中文上下文/);
     await providers.updateUserSettings({ locale: 'en-US' });
+  });
+
+  await t.test('Codex receives the saved language on ambiguous turns and switches on a clear request', async () => {
+    const session = await agentRuntime.createSession(project.id, { agentId: 'codex', modelId: 'default' });
+    const instructions = () => readFile(path.join(project.rootDir, 'instructions.txt'), 'utf8');
+    await providers.updateUserSettings({ locale: 'zh-CN' });
+    try {
+      await agentRuntime.sendMessage(project.id, session.id, { content: 'https://example.org' });
+      assert.match(await instructions(), /Likely output language: Chinese/);
+      await agentRuntime.sendMessage(project.id, session.id, { content: 'Create a trailer' });
+      assert.match(await instructions(), /Likely output language: English/);
+    } finally {
+      await providers.updateUserSettings({ locale: 'en-US' });
+    }
+  });
+
+  await t.test('attachment placeholders do not select the language or survive in user_query', async () => {
+    const session = await agentRuntime.createSession(project.id);
+    const attachments = [{ id: 'asset', name: 'brief.txt', kind: 'script' as const, relativePath: 'assets/scripts/brief.txt', createdAt: session.createdAt }];
+    for (const content of ['请查看并处理我上传的文件（brief.txt）。', 'Please inspect and work with my attached file(s): brief.txt.', '']) {
+      await agentRuntime.sendMessage(project.id, session.id, { content, attachments, locale: 'ja-JP' });
+      assert.match(messages[0].content ?? '', /Likely output language: Japanese/);
+      assert.match(messages.at(-1)?.content ?? '', /<user_query>添付ファイル（brief.txt）を確認してください。<\/user_query>/);
+    }
+  });
+
+  await t.test('choice card language follows user notes or the preceding question, ignoring UI headers', async () => {
+    const session = await agentRuntime.createSession(project.id);
+    const choiceCardResponse = { cardId: 'card', selections: { style: ['ink'] } };
+    await agentRuntime.sendMessage(project.id, session.id, { content: 'Plan a short film', locale: 'zh-CN' });
+    for (const content of ['按推荐默认开始：\n- Style: Ink', '按以下确认方案继续：\n- 画面风格: 水墨\n\n补充说明：Keep the opening shot']) {
+      await agentRuntime.sendMessage(project.id, session.id, { content, choiceCardResponse, locale: 'zh-CN' });
+      assert.match(messages[0].content ?? '', /Likely output language: English/);
+      assert.ok(messages.at(-1)?.content?.includes(content));
+    }
   });
 
   for (const agentId of ['opentv-native', 'codex']) {
