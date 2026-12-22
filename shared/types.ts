@@ -11,8 +11,7 @@ import type {
   AgentFollowUpMode,
   AgentMessagePhase,
   AgentModelOption,
-  AgentPermissionMode,
-  AgentSessionState,
+  AgentPermissionMode, AgentSessionState,
   AgentToolEvent, AgentTurnActivity, AgentTurnFeedback,
   AgentUsage,
 } from './agent-types.ts';
@@ -947,6 +946,7 @@ export interface AgentSession {
 }
 
 export interface WorkflowJob {
+  workflowFailures?: import('./workflow-scope.ts').WorkflowFailure[];
   workflowJobId?: string;
   videoDispatch?: { status: 'submitting' | 'stopped'; workspaceId?: string };
   videoTask?: Pick<VideoOrder, 'taskId' | 'workspaceId' | 'status' | 'actualCostUsd'>;

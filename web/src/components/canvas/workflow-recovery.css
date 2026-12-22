@@ -1,0 +1,16 @@
+.otv-workflow-errors .otv-recovery {
+  pointer-events: auto;
+  max-width: 100%;
+}
+.otv-recovery-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-4);
+}
+.otv-recovery-list button {
+  justify-content: flex-start;
+  white-space: normal;
+  height: auto;
+  min-height: var(--od-control-sm);
+  text-align: start;
+}

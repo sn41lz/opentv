@@ -448,3 +448,23 @@ test('OPEND-7499: a missing still in a mixed edit blocks before video dispatch',
   await assert.rejects(executor.runWorkflow(...ids, { all: true }), { code: 'media_input_missing' });
   assert.deepEqual(calls, []);
 });
+
+test('workflow recovery retries a failure and its blocked descendants without regenerating a successful sibling', async t => {
+  const { ids, store, executor, providers, calls } = await setup(t);
+  const generate = providers.generateImage;
+  providers.generateImage = async input => {
+    if (input.prompt === 'b') throw new Error('network timeout');
+    return generate(input);
+  };
+  await assert.rejects(executor.runWorkflow(...ids, { all: true, concurrency: 1 }), /network timeout/);
+  const job = executor.listJobs().find(j => j.kind === 'workflow')!;
+  const canvas = await store.getCanvas(...ids);
+  const { workflowRecovery } = await import('../web/src/store/workflowRecovery.ts');
+  const plan = workflowRecovery(canvas, await store.getProject(ids[0]), job.workflowFailures!);
+  assert.deepEqual([...plan.groups], [['network', ['b']], ['skipped', ['c']]]);
+  assert.deepEqual(plan.retry, ['b', 'c']);
+  providers.generateImage = generate;
+  await executor.runWorkflow(...ids, { nodeIds: plan.retry, expectedRevision: canvas.revision });
+  assert.deepEqual(calls, ['a', 'b', 'c']);
+  assert.deepEqual(workflowRecovery(await store.getCanvas(...ids), await store.getProject(ids[0]), job.workflowFailures!).retry, []);
+});

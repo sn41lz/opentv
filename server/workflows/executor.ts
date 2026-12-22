@@ -1,3 +1,4 @@
+import { failureReason, workflowFailures, workflowEdges } from './recovery.ts';
 import { classifyNodeStatusPatch, settledIdleStatus } from './node-status.ts';
 import { inputImageMessage, inputImageCode } from '../../shared/content-policy.ts';
 import { imageInputSnapshot, sameImageInputs } from '../../shared/rejected-image.ts';
@@ -19,7 +20,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { type ExpectedVideoSpecs, type VideoSpec, parseWorkflowScope } from '../../shared/workflow-scope.ts';
+import { type ExpectedVideoSpecs, type VideoSpec, type WorkflowFailure, parseWorkflowScope } from '../../shared/workflow-scope.ts';
 import { editorRenderSettings } from './editor-render.ts';
 import { repairOnce } from '../remake/retake.ts';
 import { captureEnding, filmSequence, noteEnding, priorState, productionSequence, reviewFilm, shootingSchedule } from '../remake/production-review.ts';
@@ -535,12 +536,7 @@ export class WorkflowExecutor {
   }
 
   private computeProtectedNodeIds(canvas: CanvasDocument, targetNodeIds: Iterable<string>): Set<string> {
-    const incoming = new Map<string, string[]>();
-    for (const edge of canvas.edges) {
-      const list = incoming.get(edge.target) ?? [];
-      list.push(edge.source);
-      incoming.set(edge.target, list);
-    }
+    const incoming = workflowEdges(canvas, 'incoming');
     const protectedIds = new Set<string>(targetNodeIds);
     const stack = [...protectedIds];
     while (stack.length > 0) {
@@ -3807,12 +3803,7 @@ export class WorkflowExecutor {
     let activeWorkflowProtected = this.computeProtectedNodeIds(initialCanvas, activeWorkflowTargets);
     const releaseCancelledChildFromScope = (cancelledId: string) => {
       if (!activeWorkflowTargets.has(cancelledId)) return;
-      const outgoing = new Map<string, string[]>();
-      for (const edge of initialCanvas.edges) {
-        const list = outgoing.get(edge.source) ?? [];
-        list.push(edge.target);
-        outgoing.set(edge.source, list);
-      }
+      const outgoing = workflowEdges(initialCanvas, 'outgoing');
       const stack = [cancelledId];
       while (stack.length > 0) {
         const cur = stack.pop()!;
@@ -4006,13 +3997,11 @@ export class WorkflowExecutor {
     const unavailable = new Set<string>();
     const recoveredVideos = new Set<string>();
     const failures: string[] = [];
+    const failed = new Map<string, WorkflowFailure>();
+    const completed = new Set<string>();
+    const recovery = () => workflowFailures(levels, incoming, activeWorkflowTargets, completed, failed);
     let unconfirmedVideo: VideoPendingError | undefined; // Reported after the other shots settle.
-    const incoming = new Map<string, string[]>();
-    for (const edge of scheduled.edges) {
-      const sources = incoming.get(edge.target) ?? [];
-      sources.push(edge.source);
-      incoming.set(edge.target, sources);
-    }
+    const incoming = workflowEdges(scheduled, 'incoming');
     let executedNodes = 0;
     let succeededNodes = 0, failedNodes = 0, heldNodes = 0;
     let cancelledNodes = 0;
@@ -4090,6 +4079,7 @@ export class WorkflowExecutor {
             }
             const problem = message || '请先核对这一镜的首帧与相邻镜头。';
             unavailable.add(id);
+            failed.set(id, { nodeId: id, reason: 'input', lastJobId: current.nodes.find(n => n.id === id)?.data.lastJobId });
             heldNodes++;
             failures.push(problem);
             await this.setNodeStatus(project.id, initialCanvas.id, id, 'error', {
@@ -4314,6 +4304,7 @@ export class WorkflowExecutor {
               revision, trace,
             );
             executedNodes += 1;
+            completed.add(node.id);
             succeededNodes += 1;
             if (res.job.videoTask?.status === 'saved') recoveredVideos.add(res.node.id);
             totalCostUsd += res.job.totalCostUsd ?? res.node.data.lastCostUsd ?? 0;
@@ -4359,6 +4350,7 @@ export class WorkflowExecutor {
               return;
             }
             executedNodes += 1;
+            failed.set(node.id, { nodeId: node.id, reason: failureReason(reason), lastJobId: preReg?.jobId ?? node.data.lastJobId });
             failedNodes += 1;
             const detail = { error: reason, ...trace.failureDetails(node.type) };
             firstFailure ??= detail;
@@ -4549,6 +4541,7 @@ export class WorkflowExecutor {
         : undefined;
       job = this.upsertJob({
         ...job,
+        workflowFailures: recovery(),
         status: error ? 'error' : 'completed',
         progress: Math.round((succeededNodes / totalNodes) * 100),
         error,
@@ -4583,6 +4576,7 @@ export class WorkflowExecutor {
           : String(error);
       this.upsertJob({
         ...job,
+        workflowFailures: isCancelled ? undefined : recovery(),
         status: isCancelled ? 'cancelled' : error instanceof VideoPendingError ? 'waiting' : 'error',
         progress: Math.round((succeededNodes / totalNodes) * 100),
         ...(isCancelled || error instanceof VideoPendingError ? {} : { error: msg }),

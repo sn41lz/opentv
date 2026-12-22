@@ -1,3 +1,4 @@
+import { WorkflowRecovery } from './WorkflowRecovery';
 import { useScopedTimeout } from '../common/useScopedTimeout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -21,9 +22,7 @@ import {
   type EdgeTypes,
   type FinalConnectionState,
   type IsValidConnection,
-  type Node,
-  type NodeChange,
-  type NodeTypes,
+  type Node, type NodeChange, type NodeTypes,
   type OnConnectStartParams,
 } from '@xyflow/react';
 import reactFlowCss from '@xyflow/react/dist/style.css?inline';
@@ -2042,6 +2041,7 @@ const CanvasInner: React.FC = () => {
           openSpawnPickerAt(e.clientX, e.clientY);
         }}
       >
+        {!workflowErrors && <WorkflowRecovery />}
         {workflowErrors && issue && invalidNode && (
           <div ref={noticeRef} className="otv-toast-stack otv-workflow-errors" onDoubleClick={event => event.stopPropagation()}>
             <Alert
