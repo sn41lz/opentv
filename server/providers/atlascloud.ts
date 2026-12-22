@@ -19,10 +19,8 @@ import type {
   ModelDescriptor,
   ModelModality,
   ModelParamSpec,
-  ProviderTestResult,
 } from '../../shared/types.ts';
 import { atlasVideoTimeoutMs } from './atlascloud-durations.ts';
-import { buildProviderConnectionFailure } from '../../shared/provider-errors.ts';
 export const ATLASCLOUD_USER_AGENT = 'OpenTV/1.0';
 export const DEFAULT_ATLASCLOUD_BASE_URL = 'https://api.atlascloud.ai';
 
@@ -468,61 +466,6 @@ export function buildParamSpecsFromSchema(
     }
   }
   return specs;
-}
-
-export async function testAtlasCloudConnection(options: {
-  baseUrl?: string;
-  apiKey?: string;
-  signal?: AbortSignal;
-}): Promise<ProviderTestResult> {
-  const baseUrl = (options.baseUrl || DEFAULT_ATLASCLOUD_BASE_URL).replace(/\/$/, '');
-  const startedAt = Date.now();
-  if (!options.apiKey?.trim()) {
-    return {
-      ok: false,
-      message: 'AtlasCloud API key is not configured.',
-      latencyMs: Date.now() - startedAt,
-    };
-  }
-  try {
-    const models = await fetchAtlasCloudModels({
-      baseUrl,
-      apiKey: options.apiKey,
-      forceRefresh: true,
-      signal: options.signal,
-    });
-    // Also verify the API key against a tiny lightweight /v1/models or chat/completions auth check
-    const authProbe = await fetch(`${baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers: atlasHeaders(options.apiKey, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        model: 'deepseek-ai/deepseek-v4.1-flash',
-        messages: [{ role: 'user', content: 'ping' }],
-        max_tokens: 1,
-      }),
-      signal: options.signal ?? AbortSignal.timeout(15_000),
-    });
-    if (authProbe.status === 401 || authProbe.status === 403) {
-      return {
-        ok: false,
-        message: `AtlasCloud rejected API key (HTTP ${authProbe.status}).`,
-        latencyMs: Date.now() - startedAt,
-      };
-    }
-    return {
-      ok: true,
-      message: `Connected to AtlasCloud (${models.length} models available).`,
-      modelCount: models.length,
-      latencyMs: Date.now() - startedAt,
-    };
-  } catch (error) {
-    return buildProviderConnectionFailure(error, {
-      providerKind: 'atlascloud',
-      baseUrl,
-      apiKey: options.apiKey,
-      latencyMs: Date.now() - startedAt,
-    });
-  }
 }
 
 export function mimeTypeFromPath(filePath: string): string {

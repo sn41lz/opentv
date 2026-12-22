@@ -63,7 +63,7 @@ import {
   speechVoiceState,
 } from '../../shared/model-capabilities.ts';
 import { explicitFrameIssue, imageReferenceModelError, NodeValidationError, normalizeVideoMode } from '../../shared/node-validation.ts';
-import { buildProviderConnectionFailure, classifyProviderConnectionError } from '../../shared/provider-errors.ts';
+import { buildProviderConnectionFailure } from '../../shared/provider-errors.ts';
 import { validateProviderMediaInput } from '../media/validate-media.ts';
 import type {
   AccountStatus,
@@ -92,7 +92,6 @@ import {
   generateAtlasImage,
   generateAtlasText,
   generateAtlasVideo,
-  testAtlasCloudConnection,
   withUpscaleSchema,
   type AtlasTextResponse,
   type ChatMessage,
@@ -1309,20 +1308,7 @@ export class ProviderService {
       if (provider.kind === 'runway') {
         models = await (await import('./runway.ts')).testRunway(baseUrl, apiKey);
       } else if (provider.kind === 'atlascloud') {
-        if (!input.catalogOnly && input.apiKey === undefined) return testAtlasCloudConnection({ baseUrl, apiKey });
-        try {
-          models = await fetchAtlasCloudModels({ baseUrl, apiKey, preview: true });
-        } catch (error) {
-          if (classifyProviderConnectionError(error)) {
-            return buildProviderConnectionFailure(error, {
-              providerKind: 'atlascloud',
-              baseUrl,
-              apiKey,
-              latencyMs: Date.now() - started,
-            });
-          }
-          models = [];
-        }
+        models = await fetchAtlasCloudModels({ baseUrl, apiKey, preview: true });
       } else if (provider.kind === 'openai-compatible') {
         if (!baseUrl) return { ok: false, message: 'Base URL is required.' };
         const customModels = !changed || sameCompatibleGateway(provider.baseUrl, baseUrl) ? provider.customModels : undefined;
@@ -1336,14 +1322,7 @@ export class ProviderService {
           },
         });
         if (failed) {
-          if (catalogError !== undefined && classifyProviderConnectionError(catalogError)) {
-            return buildProviderConnectionFailure(catalogError, {
-              providerKind: 'openai-compatible',
-              baseUrl,
-              apiKey,
-              latencyMs: Date.now() - started,
-            });
-          }
+          if (catalogError !== undefined) throw catalogError;
           return { ok: false, message: 'Failed to fetch the model catalog.' };
         }
       } else if (provider.kind === 'fal') {
@@ -1353,14 +1332,6 @@ export class ProviderService {
           preview: true,
           onCatalogError: (error) => { catalogError = error; },
         });
-        if (!models.length && catalogError !== undefined && classifyProviderConnectionError(catalogError)) {
-          return buildProviderConnectionFailure(catalogError, {
-            providerKind: 'fal',
-            baseUrl: falCatalogUrl(baseUrl),
-            apiKey,
-            latencyMs: Date.now() - started,
-          });
-        }
       } else if (provider.kind === 'wavespeed') {
         models = await listWaveSpeedModels({
           apiKey,
@@ -1368,17 +1339,10 @@ export class ProviderService {
           preview: true,
           onCatalogError: (error) => { catalogError = error; },
         });
-        if (!models.length && catalogError !== undefined && classifyProviderConnectionError(catalogError)) {
-          return buildProviderConnectionFailure(catalogError, {
-            providerKind: 'wavespeed',
-            baseUrl,
-            apiKey,
-            latencyMs: Date.now() - started,
-          });
-        }
       } else {
         return { ok: false, message: `Unsupported provider kind: ${provider.kind}` };
       }
+      if (!models.length && catalogError !== undefined) throw catalogError;
       return {
         ok: models.length > 0,
         message: models.length > 0 ? `Connected (${models.length} models).` : 'Catalog request failed or returned 0 models.',

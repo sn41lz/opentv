@@ -116,8 +116,11 @@ function readCatalog(key: string, opts: CatalogRequest): CatalogFlight | undefin
   const direct = isSyncHost(opts.baseUrl);
   const request = (direct ? syncModels(opts, signal, compatibleFetch) :
     requestCompatibleApi({ ...opts, signal }, opts.videoCatalog ? '/videos/models' : '/models')).then(async res => {
-    if (opts.videoCatalog && !res.ok) await res.body?.cancel();
-    const json = !res.ok ? null : opts.videoCatalog
+    if (!res.ok) {
+      if (opts.videoCatalog) await res.body?.cancel();
+      throw new Error(`Catalog HTTP ${res.status}`);
+    }
+    const json = opts.videoCatalog
       ? JSON.parse((await readBoundedResponse(res, 4 * 1024 * 1024)).toString())
       : await res.json().catch(() => null);
     const data = direct && Array.isArray(json) ? syncModelRows(json) : Array.isArray(json?.data) ? json.data : undefined;
@@ -174,10 +177,10 @@ export async function testCompatibleConnection(opts: CatalogRequest): Promise<Pr
       return { ok: true, message: 'Connected to Runway', latencyMs: Date.now() - startedAt };
     }
     const res = await catalogResponse({ ...opts, preview: true });
-    if (!res.ok) {
+    if (!res.data) {
       return {
         ok: false,
-        message: `Endpoint returned HTTP ${res.status}`,
+        message: 'Invalid model catalog.',
         latencyMs: Date.now() - startedAt,
       };
     }

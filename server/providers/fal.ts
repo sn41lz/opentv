@@ -61,7 +61,10 @@ export async function listFalModels(options: {
         },
         signal: options.signal ?? AbortSignal.timeout(12_000),
       });
-      if (!res.ok) return [];
+      if (!res.ok) {
+        if (options.preview) throw new Error(`Catalog HTTP ${res.status}`);
+        return [];
+      }
       const body = (await res.json()) as { models?: any[]; next_cursor?: string };
       const rows = Array.isArray(body.models) ? body.models : [];
       for (const row of rows) {
