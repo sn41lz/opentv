@@ -28,14 +28,20 @@ export async function probeBundledSculta(dir: string, signal: AbortSignal | unde
   const cli = path.join(dir, 'bin', 'sculta.mjs');
   try {
     const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
-    if (pkg.name !== 'sculta-3d' || pkg.version !== '0.4.7') throw new ScultaSetupError('version');
+    if (pkg?.name !== 'sculta-3d' || pkg.version !== '0.4.7') throw new ScultaSetupError('version');
     const result = await run(cli);
     if (result.exitCode !== 0) {
       if (/EACCES|EPERM|access denied/i.test(result.stderr)) throw new ScultaSetupError('blocked');
       if (/ENOENT|MODULE_NOT_FOUND|CompileError/.test(result.stderr)) throw new ScultaSetupError('files');
       throw new ScultaSetupError('runtime');
     }
-    if (JSON.parse(result.stdout)?.ok !== true) throw new ScultaSetupError('runtime');
+    let output;
+    try {
+      output = JSON.parse(result.stdout);
+    } catch {
+      throw new ScultaSetupError('runtime');
+    }
+    if (output?.ok !== true) throw new ScultaSetupError('runtime');
     return { mode: 'bundled' as const, command: process.execPath, prefixArgs: [cli], binaryPath: cli, version: String(pkg.version) };
   } catch (error) {
     signal?.throwIfAborted();
@@ -65,6 +71,7 @@ export async function prepareScultaFolders(root: string, folders: string[]) {
       }
     }
   } catch (cause) {
-    throw Object.assign(new ScultaSetupError('storage'), { cause });
+    const code = cause instanceof Error && 'code' in cause && typeof cause.code === 'string' ? cause.code : 'SCULTA_STORAGE';
+    throw Object.assign(new ScultaSetupError('storage'), { code, cause });
   }
 }

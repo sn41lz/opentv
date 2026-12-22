@@ -154,6 +154,7 @@ async function checkServer(check, limits, expectedVersion) {
 }
 
 function smoke(executable, resources) {
+  const isolate = require('./isolate-sculta.cjs');
   const home = mkdtempSync(join(tmpdir(), 'opentv sidecar-'));
   try {
     // Keep module resolution away from the checkout's node_modules, even with a custom TMPDIR.
@@ -164,7 +165,7 @@ function smoke(executable, resources) {
     const sidecar = join(home, 'app-server');
     cpSync(join(resources, 'app-server'), sidecar, { recursive: true });
     const checks = [
-      ['server/index.mjs', `await (${checkServer})(${checkBudgets}, ${JSON.stringify(limits)}, ${JSON.stringify(require('../../shared/yt-dlp.json').version)});`],
+      ['server/index.mjs', `await (${isolate})(); await (${checkServer})(${checkBudgets}, ${JSON.stringify(limits)}, ${JSON.stringify(require('../../shared/yt-dlp.json').version)});`],
       ['mcp/index.mjs', 'await import(process.argv[1])'],
     ];
     for (const [entry, script] of checks) {
@@ -173,7 +174,6 @@ function smoke(executable, resources) {
         cwd: home,
         env: {
           PATH: '', HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home,
-          OPENTV_SCULTA_DIR: join(sidecar, 'sculta'),
           LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH, SystemRoot: process.env.SystemRoot,
           ELECTRON_RUN_AS_NODE: '1', OPENTV_TELEMETRY: '0', DO_NOT_TRACK: '1', OPENTV_DESKTOP_APP: '1',
         },

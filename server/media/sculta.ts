@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../paths.ts';
 import { prepareScultaFolders, probeBundledSculta, ScultaSetupError, unavailableStatus } from './sculta-bundled.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { agentInvocation } from '../agents/invocation.ts';
@@ -213,6 +214,18 @@ async function resolveBinaryOnPath(name: string): Promise<string | undefined> {
 }
 
 const scultaEnvironment = () => process.env;
+const bundledDir = (env: NodeJS.ProcessEnv) =>
+  import.meta.url.endsWith('.mjs') ? path.join(REPO_ROOT, 'sculta') : env.OPENTV_SCULTA_DIR;
+
+async function nativeVersion(command: string) {
+  try {
+    const result = await runSubprocess(command, ['--version'], { timeoutMs: 5000 });
+    return result.exitCode === 0 ? result.stdout.trim() || undefined : undefined;
+  } catch {
+    // fail-open: version metadata is optional, including for Local H3 status.
+    return undefined;
+  }
+}
 
 async function findNativeScultaBinary(env: NodeJS.ProcessEnv): Promise<string | undefined> {
   const envBin = env.SCULTA_BIN?.trim();
@@ -254,18 +267,17 @@ async function findNpxCommand(): Promise<string | undefined> {
 }
 
 async function resolveScultaCommand(env = scultaEnvironment(), signal?: AbortSignal): Promise<ScultaCommandSpec | null> {
-  const bundled = env.OPENTV_SCULTA_DIR;
+  const bundled = bundledDir(env);
   const nativeBin = await findNativeScultaBinary(env);
   if (nativeBin) {
     const native = { mode: 'native' as const, command: nativeBin, prefixArgs: [], binaryPath: nativeBin };
     if (!bundled) return native;
     try {
-      const version = await runSubprocess(nativeBin, ['--version'], { signal, timeoutMs: 5000 });
       const probe = await runSubprocess(nativeBin, ['eval', '--scene', '--json', '-'], {
         stdinText: 'b = box(1,1,1)\n', signal, timeoutMs: 10000,
       });
       if (probe.exitCode || !tryParseEvalJson(probe.stdout)?.ok) throw new ScultaSetupError('version');
-      if (!version.exitCode && /sculta\s+\d+\./i.test(version.stdout)) return { ...native, version: version.stdout.trim() };
+      return native;
     } catch {
       // fail-open: a stale native install can still use the packaged engine.
       signal?.throwIfAborted();
@@ -448,10 +460,9 @@ export async function getScultaStatus(env = scultaEnvironment()): Promise<Sculta
       available: true, mode: spec.mode, binaryPath: spec.binaryPath, version: cachedNpxVersion, npxAvailable: true,
       hint: 'Running via npx -y -p sculta-3d sculta (WASM).',
     };
-    const version = spec.version ?? await runSubprocess(spec.command, ['--version'], { timeoutMs: 5000 })
-      .then(result => result.stdout.trim() || undefined);
+    const version = await nativeVersion(spec.command);
     return { available: true, mode: spec.mode, binaryPath: spec.binaryPath, version,
-      npxAvailable: !env.OPENTV_SCULTA_DIR && Boolean(await findNpxCommand()),
+      npxAvailable: !bundledDir(env) && Boolean(await findNpxCommand()),
       hint: 'Using native Rust sculta binary (fastest zero-GPU 3D generation).' };
   } catch (error) {
     if (error instanceof ScultaSetupError) return unavailableStatus(error);
